@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GCS — Offline decryptor handoff</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #f4f7fb;
+        --surface: #ffffff;
+        --text: #0f2744;
+        --muted: #5b6b80;
+        --line: #d8e0ec;
+        --primary: #1d4ed8;
+        --primary-soft: #dbeafe;
+        --accent: #f59e0b;
+        --accent-soft: #fef3c7;
+        --ok: #059669;
+        --ok-soft: #d1fae5;
+        --danger: #dc2626;
+        --danger-soft: #fee2e2;
+        --radius: 14px;
+        --shadow: 0 12px 40px rgba(15, 39, 68, 0.08);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+        color: var(--text);
+        background: var(--bg);
+        line-height: 1.65;
+      }
+      a {
+        color: var(--primary);
+      }
+      .wrap {
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 0 20px 64px;
+      }
+      header.hero {
+        background: linear-gradient(145deg, #1e3a8a 0%, #1d4ed8 55%, #2563eb 100%);
+        color: #fff;
+        padding: 48px 20px 56px;
+        margin-bottom: 32px;
+      }
+      header.hero .wrap {
+        padding-bottom: 0;
+      }
+      .pill {
+        display: inline-block;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        background: rgba(255, 255, 255, 0.15);
+        padding: 6px 12px;
+        border-radius: 999px;
+        margin-bottom: 12px;
+      }
+      h1 {
+        font-size: clamp(1.6rem, 4vw, 2.15rem);
+        line-height: 1.2;
+        margin: 0 0 12px;
+        letter-spacing: -0.03em;
+      }
+      .hero-lead {
+        margin: 0;
+        max-width: 42rem;
+        opacity: 0.92;
+        font-size: 1.05rem;
+      }
+      .alert {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+        background: var(--accent-soft);
+        border: 1px solid #fcd34d;
+        border-radius: var(--radius);
+        padding: 16px 18px;
+        margin: 24px 0;
+      }
+      .alert-icon {
+        font-size: 1.4rem;
+        line-height: 1;
+      }
+      .alert strong {
+        display: block;
+        margin-bottom: 4px;
+      }
+      h2 {
+        font-size: 1.35rem;
+        margin: 40px 0 16px;
+        letter-spacing: -0.02em;
+      }
+      h3 {
+        font-size: 1.05rem;
+        margin: 0 0 8px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 20px 22px;
+        box-shadow: var(--shadow);
+        margin-bottom: 16px;
+      }
+      .split {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      @media (max-width: 700px) {
+        .split {
+          grid-template-columns: 1fr;
+        }
+      }
+      .part-a {
+        border-top: 4px solid var(--primary);
+      }
+      .part-b {
+        border-top: 4px solid var(--accent);
+      }
+      .tag {
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .flow {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: stretch;
+        gap: 8px;
+        margin: 20px 0 8px;
+      }
+      .flow-step {
+        flex: 1 1 140px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px 12px;
+        text-align: center;
+        position: relative;
+      }
+      .flow-step .num {
+        display: inline-grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--primary-soft);
+        color: var(--primary);
+        font-weight: 800;
+        font-size: 0.85rem;
+        margin-bottom: 8px;
+      }
+      .flow-step p {
+        margin: 0;
+        font-size: 0.88rem;
+        font-weight: 600;
+      }
+      .flow-arrow {
+        display: none;
+      }
+      @media (min-width: 800px) {
+        .flow-arrow {
+          display: flex;
+          align-items: center;
+          color: var(--muted);
+          font-size: 1.25rem;
+          flex: 0 0 auto;
+        }
+      }
+      .timeline {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        border-left: 3px solid var(--primary-soft);
+        margin-left: 12px;
+      }
+      .timeline li {
+        padding: 0 0 24px 24px;
+        position: relative;
+      }
+      .timeline li::before {
+        content: "";
+        position: absolute;
+        left: -9px;
+        top: 6px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--primary);
+        box-shadow: 0 0 0 4px var(--primary-soft);
+      }
+      .timeline li:last-child {
+        padding-bottom: 0;
+      }
+      pre,
+      code {
+        font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+        font-size: 0.85rem;
+      }
+      pre {
+        background: #0f172a;
+        color: #e2e8f0;
+        padding: 16px 18px;
+        border-radius: 12px;
+        overflow-x: auto;
+        margin: 12px 0 0;
+      }
+      .file-tree {
+        background: #f8fafc;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px 18px;
+        font-size: 0.88rem;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.92rem;
+      }
+      th,
+      td {
+        border: 1px solid var(--line);
+        padding: 12px 14px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: #f1f5f9;
+        font-weight: 700;
+      }
+      tr:nth-child(even) td {
+        background: #fafbfc;
+      }
+      .checks {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .checks li {
+        padding: 8px 0 8px 28px;
+        position: relative;
+      }
+      .checks li::before {
+        content: "✓";
+        position: absolute;
+        left: 0;
+        color: var(--ok);
+        font-weight: 800;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+      footer {
+        margin-top: 48px;
+        padding-top: 24px;
+        border-top: 1px solid var(--line);
+        font-size: 0.88rem;
+        color: var(--muted);
+      }
+      .diagram {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr auto 1fr;
+        gap: 8px;
+        align-items: center;
+        margin: 20px 0;
+        font-size: 0.82rem;
+        font-weight: 600;
+        text-align: center;
+      }
+      @media (max-width: 640px) {
+        .diagram {
+          grid-template-columns: 1fr;
+        }
+        .diagram .arrow {
+          transform: rotate(90deg);
+        }
+      }
+      .diagram .box {
+        background: var(--surface);
+        border: 2px dashed var(--line);
+        border-radius: 12px;
+        padding: 16px 10px;
+      }
+      .diagram .box.highlight {
+        border-color: var(--primary);
+        background: var(--primary-soft);
+      }
+      .diagram .arrow {
+        color: var(--muted);
+        font-size: 1.2rem;
+      }
+      .key-compare {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin: 16px 0 0;
+      }
+      @media (max-width: 700px) {
+        .key-compare {
+          grid-template-columns: 1fr;
+        }
+      }
+      .key-compare article {
+        margin: 0;
+        padding: 18px 20px;
+      }
+      .key-compare .ok-badge {
+        display: inline-block;
+        font-size: 0.72rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--ok);
+        background: var(--ok-soft);
+        padding: 4px 8px;
+        border-radius: 6px;
+        margin-bottom: 8px;
+      }
+      .key-compare .no-badge {
+        display: inline-block;
+        font-size: 0.72rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--danger);
+        background: var(--danger-soft);
+        padding: 4px 8px;
+        border-radius: 6px;
+        margin-bottom: 8px;
+      }
+      .fingerprint {
+        display: block;
+        word-break: break-all;
+        font-size: 0.8rem;
+        background: #f1f5f9;
+        padding: 10px 12px;
+        border-radius: 8px;
+        margin-top: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="hero">
+      <div class="wrap">
+        <span class="pill">GCS MeeSeva · Trusted operators</span>
+        <h1>Offline decryptor handoff</h1>
+        <p class="hero-lead">
+          Share the <strong>Secure Document Manager</strong> with a colleague who has admin access and is allowed to hold
+          the decryption private key — without putting that key on the public website.
+        </p>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="alert" role="note">
+        <span class="alert-icon" aria-hidden="true">⚠️</span>
+        <div>
+          <strong>Local tool only</strong>
+          Do not host this decryptor on Vercel or inside the public admin app. Operators open
+          <code>gcs-secure-document-manager.html</code> from disk (<code>file://</code>).
+        </div>
+      </div>
+
+      <h2>Big picture</h2>
+      <div class="diagram" aria-label="Data flow">
+        <div class="box">Customer browser<br /><span class="muted">Encrypt with public key</span></div>
+        <span class="arrow" aria-hidden="true">→</span>
+        <div class="box">Appwrite<br /><span class="muted">Ciphertext only</span></div>
+        <span class="arrow" aria-hidden="true">→</span>
+        <div class="box highlight">Your PC offline<br /><span class="muted">Private key decrypt</span></div>
+      </div>
+
+      <div class="alert" role="note" style="background: var(--danger-soft); border-color: #fca5a5">
+        <span class="alert-icon" aria-hidden="true">📧</span>
+        <div>
+          <strong>Gmail won’t attach the normal zip</strong>
+          Google blocks <code>.js</code> inside zip files (not a size limit). Use
+          <code>npm run package:offline-email</code> → send
+          <code>GCS-Offline-Decryptor-for-email.zip</code>, or upload to <strong>Google Drive</strong> and share a link.
+        </div>
+      </div>
+
+      <h2>POC vs production keys (what Vercel has)</h2>
+      <p class="muted">
+        The live site at
+        <a href="https://gcsmeeseva.vercel.app">gcsmeeseva.vercel.app</a>
+        only helps <strong>encrypt</strong> submissions. It never stores the private key or passphrase.
+      </p>
+      <div class="card">
+        <p class="tag">Today on production (Dec 2026)</p>
+        <h3 style="margin-top: 4px">Phase 2 POC keypair — not a separate production secret yet</h3>
+        <div class="key-compare">
+          <article class="card" style="box-shadow: none">
+            <span class="ok-badge">On the website (public)</span>
+            <p class="muted" style="margin: 0 0 8px">Used by customer browsers to encrypt before upload.</p>
+            <ul class="checks" style="margin: 0">
+              <li>
+                File:
+                <a href="https://gcsmeeseva.vercel.app/gcs-recipient-public-key.asc"
+                  >gcs-recipient-public-key.asc</a
+                >
+              </li>
+              <li>Fingerprint (Vercel env):</li>
+            </ul>
+            <code class="fingerprint">E7B7F9DCAD7DFB7BB0D7B1185FE5B9BEF4856B77</code>
+            <p class="muted" style="margin: 12px 0 0"><strong>Do not</strong> load this file in the offline decryptor — it cannot decrypt.</p>
+          </article>
+          <article class="card" style="box-shadow: none">
+            <span class="no-badge">Never on Vercel / GitHub</span>
+            <p class="muted" style="margin: 0 0 8px">Owner exports and shares with trusted operators only.</p>
+            <ul class="checks" style="margin: 0">
+              <li>Private key: <code>npm run export-poc-private-key</code> → <code>gcs-poc-private-key.asc</code></li>
+              <li>Passphrase: from whoever generated POC keys (<code>POC_KEY_PASSPHRASE</code> or default in <code>scripts/phase2-generate-keys.mjs</code>) — <strong>ask GCS owner separately</strong></li>
+            </ul>
+            <p class="muted" style="margin: 12px 0 0">Submission detail in admin must show the same fingerprint before you decrypt.</p>
+          </article>
+        </div>
+        <p class="muted" style="margin-top: 16px; margin-bottom: 0">
+          <strong>Before real Aadhaar / PAN / passport on production:</strong> generate a production keypair offline,
+          update public key + fingerprint on Vercel, and distribute a <em>new</em> private <code>.asc</code> + passphrase
+          — see <code>docs/owner-todo/06-ENCRYPTION.md</code>. POC and production keys must not be mixed up.
+        </p>
+      </div>
+
+      <h2>What you send (two parts)</h2>
+      <div class="split">
+        <article class="card part-a">
+          <p class="tag">Part A — Tool</p>
+          <h3>Zip package</h3>
+          <p class="muted">HTML + JS bundle + checksums. <strong>No secret key inside.</strong></p>
+          <ul class="checks">
+            <li><code>GCS-Offline-Decryptor.zip</code></li>
+            <li>Email, Drive, or USB</li>
+          </ul>
+        </article>
+        <article class="card part-b">
+          <p class="tag">Part B — Key material</p>
+          <h3>Private key + passphrase</h3>
+          <p class="muted">Armored <code>.asc</code> and passphrase via a <strong>separate</strong> channel.</p>
+          <ul class="checks">
+            <li>In person, Signal, or phone</li>
+            <li>Never in GitHub or the same zip</li>
+          </ul>
+        </article>
+      </div>
+
+      <h2>Build the tool (owner machine)</h2>
+      <div class="card">
+        <pre>cd gcsmeeseva
+npm install
+npm run build:offline-manager</pre>
+        <div class="file-tree">
+          <strong>dist-offline/</strong><br />
+          gcs-secure-document-manager.html ← open in Chrome/Edge<br />
+          gcs-secure-document-manager.bundle.js ← keep next to HTML<br />
+          SHA256SUMS.txt ← verify after copy<br />
+          GCS-Offline-Decryptor.zip ← ready to share
+        </div>
+        <p class="muted" style="margin-top: 12px">
+          POC private key: <code>npm run export-poc-private-key</code> →
+          <code>test/secure-poc/gcs-poc-private-key.asc</code> (send separately). Production keys:
+          <code>docs/owner-todo/06-ENCRYPTION.md</code>.
+        </p>
+      </div>
+
+      <h2>Operator journey</h2>
+      <div class="flow" role="list">
+        <div class="flow-step" role="listitem">
+          <span class="num">1</span>
+          <p>Unzip tool</p>
+        </div>
+        <span class="flow-arrow" aria-hidden="true">›</span>
+        <div class="flow-step" role="listitem">
+          <span class="num">2</span>
+          <p>Admin download .pgp</p>
+        </div>
+        <span class="flow-arrow" aria-hidden="true">›</span>
+        <div class="flow-step" role="listitem">
+          <span class="num">3</span>
+          <p>Open HTML offline</p>
+        </div>
+        <span class="flow-arrow" aria-hidden="true">›</span>
+        <div class="flow-step" role="listitem">
+          <span class="num">4</span>
+          <p>Decrypt &amp; verify</p>
+        </div>
+      </div>
+
+      <ol class="timeline">
+        <li>
+          <h3>Install the tool</h3>
+          <p class="muted">
+            Unzip to e.g. <code>C:\GCS\offline-decryptor\</code>. HTML and <code>.bundle.js</code> must sit in the
+            <strong>same folder</strong>. Optional: <code>certutil -hashfile gcs-secure-document-manager.html SHA256</code>
+            vs <code>SHA256SUMS.txt</code>.
+          </p>
+        </li>
+        <li>
+          <h3>Download ciphertext from admin</h3>
+          <p class="muted">
+            <a href="https://gcsmeeseva.vercel.app/admin/login">Admin → Submissions</a> → open a row →
+            <strong>Download encrypted .pgp</strong>. Note <strong>reference ID</strong> and
+            <strong>key fingerprint</strong> on the detail page.
+          </p>
+        </li>
+        <li>
+          <h3>Decrypt offline</h3>
+          <p class="muted">
+            Disconnect Wi‑Fi if you can. Double-click <code>gcs-secure-document-manager.html</code>. Choose the
+            <code>.pgp</code> (or <code>.zip</code> / <code>.txt</code> / <code>.asc</code>), your <strong>private</strong>
+            <code>.asc</code> (not the website public key), and passphrase → <strong>Decrypt and verify hashes</strong>.
+            Save attachments from the Documents list → <strong>Clear session</strong> when done.
+          </p>
+        </li>
+      </ol>
+
+      <h2>Troubleshooting</h2>
+      <div class="card" style="padding: 0; overflow: hidden">
+        <table>
+          <thead>
+            <tr>
+              <th>Problem</th>
+              <th>Fix</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>“PUBLIC key” error</td>
+              <td>You picked <code>gcs-recipient-public-key.asc</code> from the site — use the <strong>private</strong> <code>.asc</code>.</td>
+            </tr>
+            <tr>
+              <td>Wrong passphrase</td>
+              <td>Use the passphrase for that specific key file.</td>
+            </tr>
+            <tr>
+              <td>Decrypt fails</td>
+              <td>Private key fingerprint must match the submission row and live <code>VITE_RECIPIENT_PUBLIC_KEY_FINGERPRINT</code>.</td>
+            </tr>
+            <tr>
+              <td>Blank page</td>
+              <td>Keep <code>.html</code> and <code>.bundle.js</code> together; use Chrome or Edge via <code>file://</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Security reminders</h2>
+      <ul class="checks">
+        <li>Only trusted staff who may handle customer ID documents get the private key.</li>
+        <li>Do not upload decrypted packages back to Appwrite or public cloud unless policy allows.</li>
+        <li>Rotate key and passphrase if a key file is lost or over-shared.</li>
+        <li>Admins without the private key can list and download ciphertext only.</li>
+      </ul>
+
+      <footer>
+        <p>
+          Markdown source: <code>docs/OFFLINE-DECRYPTOR-HANDOFF.md</code> · Rebuild tool after crypto changes:
+          <code>npm run build:offline-manager</code>
+        </p>
+        <p>Ganapathi Communication &amp; Services — internal operator guide</p>
+      </footer>
+    </main>
+  </body>
+</html>

@@ -9,3 +9,5 @@ Do **not** paste `public/gcs-recipient-public-key.asc` into the private key fiel
 Open the HTML file from disk (`file://`). Supports outer `.zip` (single inner `.pgp`), binary `.pgp`, and armored `.txt` / `.asc`.
 
 Production single-file release will extend this UI (preview, downloads, session isolation).
+
+**Share with a trusted operator:** see [`docs/OFFLINE-DECRYPTOR-HANDOFF.md`](../docs/OFFLINE-DECRYPTOR-HANDOFF.md) — build, zip in `dist-offline/GCS-Offline-Decryptor.zip`, and send the private key separately.

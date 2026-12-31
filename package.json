@@ -22,6 +22,7 @@
     "appwrite:set-function-env": "node ./scripts/appwrite-set-function-env.mjs",
     "test:secure-poc": "node ./scripts/secure-roundtrip.mjs",
     "build:offline-manager": "node ./scripts/build-offline-manager.mjs",
+    "package:offline-email": "node ./scripts/package-offline-for-email.mjs",
     "export-poc-private-key": "node ./scripts/export-poc-private-key.mjs"
   },
   "dependencies": {
