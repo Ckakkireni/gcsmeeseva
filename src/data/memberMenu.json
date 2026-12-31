@@ -1,0 +1,127 @@
+{
+  "groups": [
+    {
+      "id": "pan-services",
+      "label": "PAN Services",
+      "enabled": true,
+      "items": [
+        { "slug": "uti-pan-apply", "label": "Apply UTI PAN", "type": "form", "enabled": false },
+        { "slug": "nsdl-ekyc-pan", "label": "NSDL e-KYC PAN", "type": "form", "enabled": true },
+        { "slug": "uti-pan-list", "label": "List of UTI PAN", "type": "info", "enabled": false },
+        { "slug": "track-pan", "label": "Track PAN Card", "type": "form", "enabled": true },
+        { "slug": "ekyc-pan-list", "label": "List of eKYC PAN", "type": "info", "enabled": true },
+        { "slug": "paam-new-pan", "label": "Apply New PAN (NSDL PAAM)", "type": "form", "enabled": true },
+        { "slug": "paam-correction-pan", "label": "PAN Correction (NSDL PAAM)", "type": "form", "enabled": true },
+        { "slug": "paam-list", "label": "NSDL PAAM Applications List", "type": "info", "enabled": true },
+        { "slug": "pan-card-assist", "label": "PAN Card (New / Correction / Lost)", "type": "info", "enabled": true },
+        { "slug": "nri-pan-card", "label": "NRI PAN Card", "type": "form", "enabled": true }
+      ]
+    },
+    {
+      "id": "tax-returns",
+      "label": "Tax Returns & Filings",
+      "enabled": true,
+      "items": [
+        { "slug": "gst-return-filing", "label": "GST Return & Filings", "type": "form", "enabled": true },
+        { "slug": "income-tax-filing", "label": "Income Tax Filings", "type": "form", "enabled": true },
+        { "slug": "tds-filing", "label": "TDS Filings", "type": "form", "enabled": true },
+        { "slug": "esi-pf-filing", "label": "ESI & PF Filings", "type": "form", "enabled": true }
+      ]
+    },
+    {
+      "id": "tax-registration",
+      "label": "Registration & Licenses",
+      "enabled": true,
+      "items": [
+        { "slug": "firm-registration", "label": "Firm Registration", "type": "form", "enabled": true },
+        { "slug": "gst-enrollment", "label": "GST Enrollments", "type": "form", "enabled": true },
+        { "slug": "gst-registration", "label": "GST Registration", "type": "form", "enabled": true },
+        { "slug": "labour-license", "label": "Labour Licence", "type": "form", "enabled": true },
+        { "slug": "trade-license", "label": "Trade Licence", "type": "form", "enabled": true },
+        { "slug": "food-license", "label": "Food License", "type": "form", "enabled": true },
+        { "slug": "ssi-msme-registration", "label": "SSI & MSME Registration", "type": "form", "enabled": true },
+        { "slug": "esi-pf-registration", "label": "ESI & PF Registrations", "type": "form", "enabled": true },
+        { "slug": "gst-list", "label": "GST Applications", "type": "info", "enabled": true }
+      ]
+    },
+    {
+      "id": "pan-find",
+      "label": "PAN Find Services",
+      "enabled": true,
+      "items": [
+        { "slug": "pan-find-aadhaar", "label": "PAN Find by Aadhaar", "type": "form", "enabled": true },
+        { "slug": "pan-detail", "label": "PAN Detail", "type": "form", "enabled": true },
+        { "slug": "pan-by-mobile", "label": "PAN by Mobile", "type": "form", "enabled": true },
+        { "slug": "pan-find-list", "label": "List of PAN Find", "type": "info", "enabled": true }
+      ]
+    },
+    {
+      "id": "citizen-services",
+      "label": "Citizen & Printing Services",
+      "enabled": true,
+      "items": [
+        { "slug": "passport-application", "label": "Passport (New & Renewal)", "type": "form", "enabled": true },
+        { "slug": "hindu-marriage-registration", "label": "Hindu Marriage Registration", "type": "form", "enabled": true },
+        { "slug": "kalyana-laxmi", "label": "Kalyana Laxmi", "type": "form", "enabled": true },
+        { "slug": "pf-online-services", "label": "PF Online Services", "type": "form", "enabled": true },
+        { "slug": "voter-id-services", "label": "Voter ID (New / Correction)", "type": "form", "enabled": true },
+        { "slug": "pvc-card-printing", "label": "PVC Card Printing", "type": "form", "enabled": true },
+        { "slug": "self-ink-stamps", "label": "Self Ink Stamps", "type": "form", "enabled": true },
+        { "slug": "aadhaar-pvc", "label": "Aadhaar PVC Print", "type": "form", "enabled": true }
+      ]
+    },
+    {
+      "id": "document-services",
+      "label": "Document Services",
+      "enabled": true,
+      "items": [
+        { "slug": "rc-pdf-request", "label": "RC PDF Request", "type": "form", "enabled": true },
+        { "slug": "rc-report-list", "label": "RC Report List", "type": "info", "enabled": true },
+        { "slug": "dl-request", "label": "DL Request", "type": "form", "enabled": true },
+        { "slug": "dl-report-list", "label": "DL Report List", "type": "info", "enabled": true },
+        { "slug": "voter-pdf", "label": "Voter PDF", "type": "form", "enabled": true },
+        { "slug": "voter-pdf-list", "label": "Voter PDF List", "type": "info", "enabled": true },
+        { "slug": "voter-link", "label": "Voter Link", "type": "form", "enabled": true },
+        { "slug": "epan-copy", "label": "E-PAN Copy", "type": "form", "enabled": true },
+        { "slug": "epan-list", "label": "E-PAN Copy List", "type": "info", "enabled": true },
+        { "slug": "ap-rice-card", "label": "AP Rice Card", "type": "form", "enabled": true },
+        { "slug": "ap-rice-card-list", "label": "AP Rice Card List", "type": "info", "enabled": true },
+        { "slug": "tg-rice-card", "label": "TG Rice Card", "type": "form", "enabled": true },
+        { "slug": "tg-rice-card-list", "label": "TG Rice Card List", "type": "info", "enabled": true }
+      ]
+    },
+    {
+      "id": "recharge",
+      "label": "Recharge & Bills",
+      "enabled": false,
+      "items": [
+        { "slug": "mobile-recharge", "label": "Mobile Recharge", "type": "form", "enabled": true },
+        { "slug": "dth-recharge", "label": "DTH Recharge", "type": "form", "enabled": true }
+      ]
+    },
+    {
+      "id": "verification",
+      "label": "Verification Services",
+      "enabled": true,
+      "items": [
+        { "slug": "credit-report", "label": "Credit Report Lookup", "type": "form", "enabled": true },
+        { "slug": "passport-verification", "label": "Passport Verification", "type": "form", "enabled": true },
+        { "slug": "find-address", "label": "Find Address", "type": "form", "enabled": true },
+        { "slug": "mobile-data", "label": "Mobile Data", "type": "form", "enabled": true },
+        { "slug": "gst-info", "label": "GST Info", "type": "form", "enabled": true },
+        { "slug": "all-data-list", "label": "All Data List", "type": "info", "enabled": true }
+      ]
+    },
+    {
+      "id": "utilities",
+      "label": "Document Utilities",
+      "enabled": false,
+      "items": [
+        { "slug": "image-resizer", "label": "Image Resizer", "type": "form", "enabled": true },
+        { "slug": "file-converter", "label": "File Converter", "type": "form", "enabled": true },
+        { "slug": "passport-photo", "label": "Passport Photo", "type": "form", "enabled": true },
+        { "slug": "bg-removal", "label": "BG Removal", "type": "form", "enabled": true }
+      ]
+    }
+  ]
+}

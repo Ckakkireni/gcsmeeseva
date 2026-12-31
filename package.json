@@ -1,0 +1,45 @@
+{
+  "name": "ganapathi-communications",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "node ./scripts/sync-assets.mjs && vite build",
+    "preview": "vite preview",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:live": "playwright test --config=playwright.live.config.js --workers=1",
+    "test:e2e:dev": "playwright test --config=playwright.dev.config.js",
+    "test:unit": "vitest run",
+    "test:security": "vitest run tests/security",
+    "appwrite:validate": "node ./scripts/appwrite-validate.mjs",
+    "appwrite:provision-schema": "node ./scripts/appwrite-provision-submissions-schema.mjs",
+    "appwrite:provision-contact-schema": "node ./scripts/appwrite-provision-contact-schema.mjs",
+    "appwrite:provision-service-settings-schema": "node ./scripts/appwrite-provision-service-settings-schema.mjs",
+    "appwrite:bundle-functions": "node ./scripts/bundle-appwrite-function.mjs secure-submission-api && node ./scripts/bundle-appwrite-function.mjs secure-submission-cleanup",
+    "appwrite:deploy-api": "npm run appwrite:bundle-functions && appwrite functions create-deployment --function-id 6b30fn01securesubapi --code .appwrite-deploy/secure-submission-api --entrypoint index.js --activate -f",
+    "appwrite:set-function-env": "node ./scripts/appwrite-set-function-env.mjs",
+    "test:secure-poc": "node ./scripts/secure-roundtrip.mjs",
+    "build:offline-manager": "node ./scripts/build-offline-manager.mjs",
+    "export-poc-private-key": "node ./scripts/export-poc-private-key.mjs"
+  },
+  "dependencies": {
+    "appwrite": "^16.1.0",
+    "jspdf": "^4.2.1",
+    "jszip": "^3.10.1",
+    "lucide-react": "^1.97.0",
+    "openpgp": "^6.2.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-router-dom": "^7.9.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "esbuild": "^0.25.0",
+    "vite": "^7.1.0",
+    "vitest": "^3.2.4"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "headerLinks": [
+    { "to": "/", "label": "Home", "end": true, "enabled": true },
+    { "to": "/about", "label": "About Us", "enabled": true },
+    { "to": "/#services", "label": "Services", "enabled": true },
+    { "to": "/contact", "label": "Contact", "enabled": true }
+  ],
+  "headerCta": {
+    "to": "/dashboard",
+    "label": "Our Services",
+    "enabled": true
+  }
+}
