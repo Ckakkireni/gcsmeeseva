@@ -47,14 +47,31 @@ export default function MemberInfoPage({ menu }) {
                   <div className="member-info-actions">
                     <p className="member-info-actions-title">Quick links</p>
                     <ul className="member-info-link-grid">
-                      {override.links.map((link) => (
-                        <li key={link.to}>
-                          <Link className="card member-info-link" to={link.to}>
-                            <span className="member-info-link-label">{link.label}</span>
-                            <span className="small muted">Open form →</span>
-                          </Link>
-                        </li>
-                      ))}
+                      {override.links.map((link) => {
+                        const key = link.to ?? link.href;
+                        const external = Boolean(link.external && link.href);
+                        const openHint = external ? "Opens in new tab →" : "Open form →";
+                        return (
+                          <li key={key}>
+                            {external ? (
+                              <a
+                                className="card member-info-link"
+                                href={link.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                <span className="member-info-link-label">{link.label}</span>
+                                <span className="small muted">{openHint}</span>
+                              </a>
+                            ) : (
+                              <Link className="card member-info-link" to={link.to}>
+                                <span className="member-info-link-label">{link.label}</span>
+                                <span className="small muted">{openHint}</span>
+                              </Link>
+                            )}
+                          </li>
+                        );
+                      })}
                     </ul>
                   </div>
                 ) : null}

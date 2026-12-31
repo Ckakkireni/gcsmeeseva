@@ -5,7 +5,8 @@ import MemberHelpStrip from "../../components/member/MemberHelpStrip";
 import { ServiceScreenHero } from "../../components/member/ServiceScreenLayout";
 import PaamCorrectionPanWizard from "../../components/paam/PaamCorrectionPanWizard";
 import PaamNewPanWizard from "../../components/paam/PaamNewPanWizard";
-import { findMenuItem } from "../../data/memberMenu";
+import MemberExternalServicePage from "../../components/member/MemberExternalServicePage";
+import { findMenuItem, isExternalMenuItem } from "../../data/memberMenu";
 import { useIsServiceEnabled, useMemberMenu } from "../../context/ServiceSettingsContext.jsx";
 import { MEMBER_FORMS } from "../../data/memberForms";
 import NotFoundPage from "../NotFoundPage";
@@ -28,6 +29,10 @@ export default function MemberPage() {
         </div>
       </div>
     );
+  }
+
+  if (isExternalMenuItem(menu)) {
+    return <MemberExternalServicePage menu={menu} />;
   }
 
   if (menu.type === "info") {

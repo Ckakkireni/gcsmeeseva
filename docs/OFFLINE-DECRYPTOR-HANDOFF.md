@@ -2,6 +2,8 @@
 
 **Visual guide (browser):** [OFFLINE-DECRYPTOR-HANDOFF.html](./OFFLINE-DECRYPTOR-HANDOFF.html) — open locally or host internally for operators.
 
+**UI mockups (pick a direction):** [mockups/offline-decryptor-ui-mockups.html](./mockups/offline-decryptor-ui-mockups.html) — Options A / B / C tabs.
+
 Use this when sharing the **GCS Secure Document Manager** with a colleague who has admin access and is allowed to hold the **decryption private key**.
 
 **Do not** host this tool on Vercel or embed it in the public admin SPA. It is a **local file** (`file://`) only.

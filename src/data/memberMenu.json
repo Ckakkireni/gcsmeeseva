@@ -8,7 +8,13 @@
         { "slug": "uti-pan-apply", "label": "Apply UTI PAN", "type": "form", "enabled": false },
         { "slug": "nsdl-ekyc-pan", "label": "NSDL e-KYC PAN", "type": "form", "enabled": true },
         { "slug": "uti-pan-list", "label": "List of UTI PAN", "type": "info", "enabled": false },
-        { "slug": "track-pan", "label": "Track PAN Card", "type": "form", "enabled": true },
+        {
+          "slug": "track-pan",
+          "label": "Track PAN Card",
+          "type": "external",
+          "href": "https://tin.tin.proteantech.in/tan2/servlet/PanStatusTrack",
+          "enabled": true
+        },
         { "slug": "ekyc-pan-list", "label": "List of eKYC PAN", "type": "info", "enabled": true },
         { "slug": "paam-new-pan", "label": "Apply New PAN (NSDL PAAM)", "type": "form", "enabled": true },
         { "slug": "paam-correction-pan", "label": "PAN Correction (NSDL PAAM)", "type": "form", "enabled": true },

@@ -39,3 +39,7 @@ export function flattenMenuItems(menu = MEMBER_MENU) {
 export function findMenuItem(slug, menu = MEMBER_MENU) {
   return flattenMenuItems(menu).find((item) => item.slug === slug);
 }
+
+export function isExternalMenuItem(item) {
+  return item?.type === "external" && typeof item.href === "string" && item.href.startsWith("https://");
+}

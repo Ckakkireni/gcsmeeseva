@@ -11,7 +11,11 @@ export const MEMBER_INFO_OVERRIDES = {
       { to: "/dashboard/m/paam-new-pan", label: "New PAN (NSDL PAAM)" },
       { to: "/dashboard/m/paam-correction-pan", label: "PAN correction (PAAM)" },
       { to: "/dashboard/m/nsdl-ekyc-pan", label: "NSDL e-KYC PAN (Rs. 299)" },
-      { to: "/dashboard/m/track-pan", label: "Track PAN status" },
+      {
+        href: "https://tin.tin.proteantech.in/tan2/servlet/PanStatusTrack",
+        label: "Track PAN status",
+        external: true,
+      },
     ],
   },
 };

@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GCS Offline Decryptor — UI mockups</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #f4f7fb;
+        --surface: #ffffff;
+        --text: #0f2744;
+        --muted: #5b6b80;
+        --line: #d8e0ec;
+        --primary: #1d4ed8;
+        --primary-soft: #dbeafe;
+        --ok: #059669;
+        --ok-soft: #d1fae5;
+        --danger: #dc2626;
+        --danger-soft: #fee2e2;
+        --radius: 14px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+        color: var(--text);
+        background: var(--bg);
+        line-height: 1.5;
+      }
+      .page-header {
+        background: linear-gradient(145deg, #1e3a8a, #2563eb);
+        color: #fff;
+        padding: 32px 24px 40px;
+      }
+      .page-header h1 {
+        margin: 0 0 8px;
+        font-size: 1.6rem;
+      }
+      .page-header p {
+        margin: 0;
+        max-width: 52rem;
+        opacity: 0.92;
+      }
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 24px 20px 64px;
+      }
+      .compare {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+        margin: -28px 0 32px;
+      }
+      @media (max-width: 960px) {
+        .compare {
+          grid-template-columns: 1fr;
+        }
+      }
+      .compare-card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 16px 18px;
+      }
+      .compare-card h2 {
+        margin: 0 0 6px;
+        font-size: 1rem;
+      }
+      .compare-card p {
+        margin: 0;
+        font-size: 0.88rem;
+        color: var(--muted);
+      }
+      .tag-rec {
+        display: inline-block;
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--ok);
+        background: var(--ok-soft);
+        padding: 3px 8px;
+        border-radius: 6px;
+        margin-bottom: 8px;
+      }
+      .tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 20px;
+      }
+      .tab {
+        border: 1px solid var(--line);
+        background: var(--surface);
+        padding: 10px 16px;
+        border-radius: 999px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        cursor: pointer;
+        font-family: inherit;
+        color: var(--text);
+      }
+      .tab.active {
+        background: var(--primary);
+        color: #fff;
+        border-color: var(--primary);
+      }
+      .panel {
+        display: none;
+      }
+      .panel.active {
+        display: block;
+      }
+      .mock-frame {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        align-items: start;
+      }
+      @media (max-width: 900px) {
+        .mock-frame {
+          grid-template-columns: 1fr;
+        }
+      }
+      .mock-label {
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+      .device {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        overflow: hidden;
+        max-width: 420px;
+      }
+      .device-bar {
+        background: #f1f5f9;
+        padding: 10px 14px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--muted);
+        border-bottom: 1px solid var(--line);
+      }
+      .device-body {
+        padding: 16px;
+        font-size: 0.85rem;
+      }
+      .m-h {
+        font-size: 1rem;
+        font-weight: 700;
+        margin: 0 0 4px;
+      }
+      .m-sub {
+        font-size: 0.78rem;
+        color: var(--muted);
+        margin: 0 0 14px;
+      }
+      .m-badge {
+        font-size: 0.65rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        background: var(--primary-soft);
+        color: var(--primary);
+        padding: 2px 6px;
+        border-radius: 4px;
+      }
+      .m-field {
+        margin-bottom: 10px;
+      }
+      .m-field label {
+        display: block;
+        font-size: 0.72rem;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+      .m-input {
+        height: 32px;
+        background: #f8fafc;
+        border: 1px dashed var(--line);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        padding: 0 10px;
+        color: var(--muted);
+        font-size: 0.75rem;
+      }
+      .m-textarea {
+        height: 56px;
+        background: #f8fafc;
+        border: 1px dashed var(--line);
+        border-radius: 8px;
+      }
+      .m-btn {
+        display: inline-block;
+        padding: 8px 14px;
+        border-radius: 8px;
+        font-weight: 700;
+        font-size: 0.78rem;
+        margin-right: 6px;
+        margin-top: 8px;
+      }
+      .m-btn-primary {
+        background: var(--primary);
+        color: #fff;
+      }
+      .m-btn-ghost {
+        background: #e2e8f0;
+        color: var(--text);
+      }
+      .m-steps {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 14px;
+      }
+      .m-step {
+        flex: 1;
+        text-align: center;
+        font-size: 0.65rem;
+        font-weight: 700;
+        padding: 6px 4px;
+        border-radius: 8px;
+        background: #f1f5f9;
+        color: var(--muted);
+      }
+      .m-step.on {
+        background: var(--primary-soft);
+        color: var(--primary);
+      }
+      .m-success {
+        background: var(--ok-soft);
+        border: 1px solid #6ee7b7;
+        border-radius: 10px;
+        padding: 12px;
+        margin-bottom: 12px;
+      }
+      .m-success strong {
+        color: var(--ok);
+        font-size: 0.88rem;
+      }
+      .m-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.72rem;
+      }
+      .m-table th,
+      .m-table td {
+        border: 1px solid var(--line);
+        padding: 6px 8px;
+        text-align: left;
+      }
+      .m-table th {
+        background: #f8fafc;
+        font-weight: 600;
+      }
+      .m-doc {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        margin-bottom: 6px;
+        font-size: 0.72rem;
+      }
+      .notes {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 18px 20px;
+        margin-top: 16px;
+      }
+      .notes h3 {
+        margin: 0 0 10px;
+        font-size: 1rem;
+      }
+      .notes ul {
+        margin: 0;
+        padding-left: 1.2rem;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .vote {
+        margin-top: 24px;
+        padding: 16px;
+        border: 2px solid var(--primary);
+        border-radius: var(--radius);
+        background: var(--primary-soft);
+        font-size: 0.92rem;
+      }
+      .callout {
+        background: #fffbeb;
+        border: 1px solid #fcd34d;
+        border-radius: 10px;
+        padding: 12px 14px;
+        font-size: 0.82rem;
+        color: #78350f;
+        margin-bottom: 14px;
+      }
+      .callout strong {
+        color: #92400e;
+      }
+      .m-form-hero {
+        margin: 0 0 12px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      .m-form-hero .m-h {
+        font-size: 0.95rem;
+      }
+      .m-form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px 12px;
+      }
+      .m-field-full {
+        grid-column: 1 / -1;
+      }
+      .m-field-locked label {
+        color: var(--muted);
+      }
+      .m-input-filled {
+        height: 32px;
+        background: #f1f5f9;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        padding: 0 10px;
+        color: var(--text);
+        font-size: 0.75rem;
+      }
+      .m-input-filled.m-select {
+        color: var(--text);
+      }
+      .m-pill {
+        display: inline-block;
+        font-size: 0.65rem;
+        font-weight: 700;
+        background: #e2e8f0;
+        color: var(--muted);
+        padding: 2px 7px;
+        border-radius: 6px;
+        margin-left: 6px;
+        vertical-align: middle;
+      }
+      .m-doc-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .m-doc-slot {
+        border: 1px dashed var(--line);
+        border-radius: 8px;
+        padding: 8px;
+        font-size: 0.68rem;
+        background: #f8fafc;
+      }
+      .m-doc-slot strong {
+        display: block;
+        font-size: 0.68rem;
+        margin-bottom: 4px;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="page-header">
+      <div class="container" style="padding-top: 0; padding-bottom: 0">
+        <h1>Offline decryptor — UI mockups</h1>
+        <p>
+          Four directions for <strong>GCS Secure Document Manager</strong>. Sample content: NSDL e-KYC PAN
+          (<code>nsdl-ekyc-pan</code>), reference <code>GCS-20251231-A1B2</code>. Pick one (or mix) before we change
+          <code>offline-manager/</code> and rebuild <code>dist-offline/</code>.
+        </p>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="compare">
+        <article class="compare-card">
+          <h2>A — Refresh current</h2>
+          <p>Same single screen; GCS styling, cleaner labels, collapse “paste key” + staff notes.</p>
+        </article>
+        <article class="compare-card">
+          <span class="tag-rec">Suggested default</span>
+          <h2>B — Step wizard</h2>
+          <p>File → key → passphrase. Less overwhelming for first-time operators.</p>
+        </article>
+        <article class="compare-card">
+          <h2>C — Receipt view</h2>
+          <p>After unlock: success banner, generic field table, document cards; JSON hidden.</p>
+        </article>
+        <article class="compare-card">
+          <span class="tag-rec">Best for operators</span>
+          <h2>D — Service form (readonly)</h2>
+          <p>Same labels/layout as member dashboard; values from decrypted <code>form.json</code>; driven by
+          <code>MEMBER_FORMS[slug]</code> + <code>FormField</code> read-only.</p>
+        </article>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab active" data-tab="a">Option A</button>
+        <button type="button" class="tab" data-tab="b">Option B</button>
+        <button type="button" class="tab" data-tab="c">Option C</button>
+        <button type="button" class="tab" data-tab="d">Option D</button>
+      </div>
+
+      <section id="panel-a" class="panel active" aria-label="Option A">
+        <div class="mock-frame">
+          <div>
+            <p class="mock-label">Input screen</p>
+            <div class="device">
+              <div class="device-bar">GCS Secure Document Manager · Offline</div>
+              <div class="device-body">
+                <p class="m-sub"><span class="m-badge">Local only</span> No internet required after open</p>
+                <h3 class="m-h">Unlock a submission</h3>
+                <p class="m-sub">Use files from admin download + private key from GCS.</p>
+                <div class="m-field">
+                  <label>Encrypted package</label>
+                  <div class="m-input">submission-GCS-20251231-A1B2.pgp</div>
+                </div>
+                <div class="m-field">
+                  <label>Private key (.asc)</label>
+                  <div class="m-input">gcs-poc-private-key.asc</div>
+                </div>
+                <div class="m-field" style="opacity: 0.6">
+                  <label>Paste key instead (optional)</label>
+                  <div class="m-textarea"></div>
+                </div>
+                <div class="m-field">
+                  <label>Passphrase</label>
+                  <div class="m-input">••••••••••••</div>
+                </div>
+                <span class="m-btn m-btn-primary">Unlock &amp; review</span>
+                <span class="m-btn m-btn-ghost">Clear session</span>
+              </div>
+            </div>
+          </div>
+          <div>
+            <p class="mock-label">After decrypt (still basic)</p>
+            <div class="device">
+              <div class="device-bar">Success</div>
+              <div class="device-body">
+                <p class="m-success"><strong>Decrypted</strong> · Hashes verified · 3 documents</p>
+                <pre style="font-size: 0.65rem; background: #f1f5f9; padding: 8px; border-radius: 8px; overflow: auto">{ "fullName": "…", "mobile": "…" }</pre>
+                <p style="font-size: 0.72rem; margin: 8px 0 4px; font-weight: 600">Documents</p>
+                <p style="font-size: 0.7rem; color: var(--muted); margin: 0">aadhaar.pdf · photo.jpg · …</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="notes">
+          <h3>Option A — pros / cons</h3>
+          <ul>
+            <li><strong>Pros:</strong> Fastest to build; familiar one-page form.</li>
+            <li><strong>Cons:</strong> Still feels technical; JSON dump unless we add a small table.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="panel-b" class="panel" aria-label="Option B">
+        <div class="mock-frame">
+          <div>
+            <p class="mock-label">Step 2 of 3 (example)</p>
+            <div class="device">
+              <div class="device-bar">GCS Secure Document Manager</div>
+              <div class="device-body">
+                <div class="m-steps">
+                  <span class="m-step on">1 File</span>
+                  <span class="m-step on">2 Key</span>
+                  <span class="m-step">3 Unlock</span>
+                </div>
+                <h3 class="m-h">Private key</h3>
+                <p class="m-sub">Choose the <strong>.asc</strong> file GCS sent you. Not the public key from the website.</p>
+                <div class="m-field">
+                  <label>Private key file</label>
+                  <div class="m-input">Choose file…</div>
+                </div>
+                <details style="font-size: 0.75rem; color: var(--muted); margin-top: 8px">
+                  <summary>Paste armored key instead</summary>
+                  <div class="m-textarea" style="margin-top: 6px"></div>
+                </details>
+                <span class="m-btn m-btn-primary">Continue</span>
+                <span class="m-btn m-btn-ghost">Back</span>
+              </div>
+            </div>
+          </div>
+          <div>
+            <p class="mock-label">Step 3 — unlock</p>
+            <div class="device">
+              <div class="device-bar">Passphrase</div>
+              <div class="device-body">
+                <div class="m-steps">
+                  <span class="m-step on">1</span>
+                  <span class="m-step on">2</span>
+                  <span class="m-step on">3</span>
+                </div>
+                <div class="m-field">
+                  <label>Passphrase for this key</label>
+                  <div class="m-input">Show · ••••••••</div>
+                </div>
+                <p style="font-size: 0.72rem; color: var(--muted)">submission-GCS-20251231-A1B2.pgp ready</p>
+                <span class="m-btn m-btn-primary">Decrypt &amp; verify</span>
+                <p style="font-size: 0.7rem; color: var(--muted); margin-top: 10px">Decrypting… spinner while OpenPGP runs</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="notes">
+          <h3>Option B — pros / cons</h3>
+          <ul>
+            <li><strong>Pros:</strong> Best for non-technical friends; matches handoff “operator journey”.</li>
+            <li><strong>Cons:</strong> Slightly more clicks; need Back/Continue state in <code>app.js</code>.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="panel-c" class="panel" aria-label="Option C">
+        <div class="mock-frame">
+          <div>
+            <p class="mock-label">Compact unlock bar (top)</p>
+            <div class="device">
+              <div class="device-bar">Change files</div>
+              <div class="device-body" style="padding: 12px">
+                <div style="font-size: 0.72rem; color: var(--muted)">.pgp + key loaded · <a href="#">Edit</a></div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <p class="mock-label">Main — submission receipt</p>
+            <div class="device" style="max-width: 480px">
+              <div class="device-body">
+                <p class="m-success">
+                  <strong>Submission unlocked</strong><br />
+                  Ref GCS-20251231-A1B2 · NSDL e-KYC PAN · Fingerprint match
+                </p>
+                <table class="m-table">
+                  <tr><th>Field</th><th>Value</th></tr>
+                  <tr><td>Applicant name</td><td>Sample User</td></tr>
+                  <tr><td>Mobile</td><td>98******28</td></tr>
+                  <tr><td>Email</td><td>a***@example.com</td></tr>
+                </table>
+                <p style="font-size: 0.75rem; font-weight: 700; margin: 12px 0 6px">Attachments</p>
+                <div class="m-doc"><span>aadhaar.pdf · 420 KB</span><span class="m-btn m-btn-primary" style="margin: 0; padding: 4px 10px">Save</span></div>
+                <div class="m-doc"><span>photo.jpg · 180 KB</span><span class="m-btn m-btn-primary" style="margin: 0; padding: 4px 10px">Save</span></div>
+                <details style="font-size: 0.72rem; margin-top: 10px"><summary>Technical manifest (JSON)</summary></details>
+                <span class="m-btn m-btn-ghost" style="margin-top: 12px">Clear session</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="notes">
+          <h3>Option C — pros / cons</h3>
+          <ul>
+            <li><strong>Pros:</strong> Feels like admin submission detail + payment receipt; hides crypto noise.</li>
+            <li><strong>Cons:</strong> Generic table — field names differ per service; operators must mentally map labels.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="panel-d" class="panel" aria-label="Option D">
+        <div class="callout">
+          <strong>Feasible:</strong> Dashboard <code>FormField</code> already supports <code>field.readOnly</code> (locked inputs).
+          Field metadata lives in <code>src/data/memberForms.js</code> per service slug. After decrypt, the offline tool has
+          <code>manifest.serviceName</code> + <code>form.json</code> values — map slug → <code>MEMBER_FORMS</code> and render the same grid
+          (documents as “Save file” slots, not upload controls). Implementation: extract a small
+          <code>MemberSubmissionReview</code> React view <em>or</em> bundle form defs into the existing IIFE and mirror form CSS.
+          Recommend adding <code>serviceSlug</code> to the package manifest for reliable lookup (today only
+          <code>serviceName</code> is stored).
+        </div>
+        <div class="mock-frame">
+          <div>
+            <p class="mock-label">Data flow (concept)</p>
+            <div class="device" style="max-width: 440px">
+              <div class="device-bar">After OpenPGP + hash verify</div>
+              <div class="device-body" style="font-size: 0.72rem">
+                <p style="margin: 0 0 8px"><strong>manifest.json</strong> → serviceSlug <code>nsdl-ekyc-pan</code></p>
+                <p style="margin: 0 0 8px"><strong>form.json</strong> → <code>{ agentMobile, appMode, firstName, … }</code></p>
+                <p style="margin: 0 0 8px">
+                  <strong>MEMBER_FORMS[slug].fields</strong> → labels, order, select options
+                </p>
+                <p style="margin: 0; color: var(--muted)">
+                  For each field: <code>readOnly: true</code> + value from form.json (empty keys hidden or shown as “—”)
+                </p>
+              </div>
+            </div>
+          </div>
+          <div>
+            <p class="mock-label">Result — mirrors member form (readonly)</p>
+            <div class="device" style="max-width: 520px">
+              <div class="device-bar">GCS Secure Document Manager · Review</div>
+              <div class="device-body">
+                <p class="m-success" style="margin-bottom: 10px">
+                  <strong>Unlocked</strong> · Ref GCS-20251231-A1B2 · Hashes OK
+                </p>
+                <div class="m-form-hero">
+                  <span class="m-badge">Registration</span>
+                  <h3 class="m-h">NSDL e-KYC PAN</h3>
+                  <p class="m-sub" style="margin: 0">
+                    Read-only copy of the member form <span class="m-pill">nsdl-ekyc-pan</span>
+                  </p>
+                </div>
+                <div class="m-form-grid">
+                  <div class="m-field m-field-locked">
+                    <label>Your mobile *</label>
+                    <div class="m-input-filled">9876543228</div>
+                  </div>
+                  <div class="m-field m-field-locked">
+                    <label>Application mode *</label>
+                    <div class="m-input-filled m-select">EKYC - Instant PAN</div>
+                  </div>
+                  <div class="m-field m-field-locked">
+                    <label>Application type *</label>
+                    <div class="m-input-filled m-select">New PAN (Form 49A)</div>
+                  </div>
+                  <div class="m-field m-field-locked">
+                    <label>PAN card type *</label>
+                    <div class="m-input-filled m-select">e-PAN card (PDF only)</div>
+                  </div>
+                  <div class="m-field m-field-locked">
+                    <label>Title *</label>
+                    <div class="m-input-filled m-select">Shri</div>
+                  </div>
+                  <div class="m-field m-field-locked">
+                    <label>First name *</label>
+                    <div class="m-input-filled">Ramesh</div>
+                  </div>
+                  <div class="m-field m-field-locked">
+                    <label>Last name *</label>
+                    <div class="m-input-filled">Kumar</div>
+                  </div>
+                  <div class="m-field m-field-locked">
+                    <label>Date of birth (dd/mm/yyyy) *</label>
+                    <div class="m-input-filled">15/08/1992</div>
+                  </div>
+                  <div class="m-field m-field-locked">
+                    <label>Mobile number *</label>
+                    <div class="m-input-filled">9123456780</div>
+                  </div>
+                  <div class="m-field m-field-locked m-field-full">
+                    <label>Email address *</label>
+                    <div class="m-input-filled">ramesh.k@example.com</div>
+                  </div>
+                </div>
+                <p style="font-size: 0.72rem; font-weight: 700; margin: 14px 0 6px">Documents (from package)</p>
+                <div class="m-doc-grid">
+                  <div class="m-doc-slot"><strong>Photo</strong>photo.jpg · Save</div>
+                  <div class="m-doc-slot"><strong>Signature</strong>sign.png · Save</div>
+                  <div class="m-doc-slot"><strong>Aadhaar</strong>aadhaar.pdf · Save</div>
+                  <div class="m-doc-slot"><strong>POI / POA</strong>—</div>
+                </div>
+                <details style="font-size: 0.72rem; margin-top: 12px"><summary>Raw JSON (staff/debug)</summary></details>
+                <span class="m-btn m-btn-ghost" style="margin-top: 12px">Clear session</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="notes">
+          <h3>Option D — pros / cons</h3>
+          <ul>
+            <li><strong>Pros:</strong> Operators see the same layout they use to submit; PAN selects, ration phases, etc. stay in context.</li>
+            <li><strong>Cons:</strong> Multi-step wizards (ration OTP, PAAM) need a “review mode” variant, not the live submit flow; offline bundle grows if we ship full React.</li>
+            <li><strong>Not for Vercel admin:</strong> Readonly member forms belong in the offline manager only — do not decrypt in the hosted admin SPA.</li>
+          </ul>
+        </div>
+      </section>
+
+      <div class="vote">
+        <strong>How to choose:</strong> Pick <strong>B</strong> if operators struggle with unlock; pick <strong>D</strong> for
+        familiar service-specific review (often <strong>B + D</strong>); pick <strong>C</strong> for a simpler generic table;
+        <strong>A</strong> for a minimal refresh only.
+      </div>
+    </main>
+
+    <script>
+      document.querySelectorAll(".tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+          document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+        });
+      });
+    </script>
+  </body>
+</html>

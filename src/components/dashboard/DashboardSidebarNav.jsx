@@ -1,7 +1,8 @@
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink, useLocation, Link } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { isExternalMenuItem } from "../../data/memberMenu";
 import { useMemberMenu } from "../../context/ServiceSettingsContext.jsx";
+import DashboardServiceLink from "./DashboardServiceLink.jsx";
 import { GroupIcon, IconChevron, IconOverview } from "./menuIcons";
 
 const DEFAULT_OPEN_GROUP = "pan-services";
@@ -72,14 +73,21 @@ export default function DashboardSidebarNav({ onNavigate }) {
                 <ul className="nav-subtree">
                   {group.items.map((item) => (
                     <li key={item.slug}>
-                      <NavLink
-                        to={`/dashboard/m/${item.slug}`}
-                        onClick={onNavigate}
-                        className={({ isActive }) => `nav-sub-link${isActive ? " active" : ""}`}
-                      >
-                        <span className="nav-active-dot" aria-hidden="true" />
-                        <span>{item.label}</span>
-                      </NavLink>
+                      {isExternalMenuItem(item) ? (
+                        <DashboardServiceLink item={item} className="nav-sub-link" onNavigate={onNavigate}>
+                          <span className="nav-active-dot" aria-hidden="true" />
+                          <span>{item.label}</span>
+                        </DashboardServiceLink>
+                      ) : (
+                        <NavLink
+                          to={`/dashboard/m/${item.slug}`}
+                          onClick={onNavigate}
+                          className={({ isActive }) => `nav-sub-link${isActive ? " active" : ""}`}
+                        >
+                          <span className="nav-active-dot" aria-hidden="true" />
+                          <span>{item.label}</span>
+                        </NavLink>
+                      )}
                     </li>
                   ))}
                 </ul>

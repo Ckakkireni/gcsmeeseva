@@ -4,7 +4,6 @@ import { isAppwriteConfigured } from "../services/appwrite/config.js";
 export const PAAM_CONFIDENTIAL_SLUGS = new Set(["paam-new-pan", "paam-correction-pan"]);
 
 export const PII_ONLY_MEMBER_SLUGS = new Set([
-  "track-pan",
   "pan-find-aadhaar",
   "pan-detail",
   "pan-by-mobile",

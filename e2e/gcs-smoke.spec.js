@@ -39,9 +39,10 @@ test.describe("GCS smoke", () => {
       name: "Track PAN Card",
       exact: true,
     });
-    await trackLink.click();
-    await expect(page).toHaveURL(/\/dashboard\/m\/track-pan/);
-    await expect(page.getByRole("heading", { name: "Track PAN Card", level: 2 })).toBeVisible();
+    await expect(trackLink).toHaveAttribute("href", /PanStatusTrack$/);
+    await expect(trackLink).toHaveAttribute("target", "_blank");
+    const [tracker] = await Promise.all([page.waitForEvent("popup"), trackLink.click()]);
+    await expect(tracker).toHaveURL(/PanStatusTrack/);
   });
 
   test("deep link works after refresh", async ({ page }) => {

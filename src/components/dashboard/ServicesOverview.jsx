@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import { useMemberMenu, useServiceSettings } from "../../context/ServiceSettingsContext.jsx";
 import { formatRsFeeAmount } from "../../data/payment";
-import { buildDashboardTabs, dashboardItemHref, servicesForTab } from "../../data/dashboardServiceTabs.js";
+import { buildDashboardTabs, servicesForTab } from "../../data/dashboardServiceTabs.js";
+import DashboardServiceLink from "./DashboardServiceLink.jsx";
 import ServiceTileIcon from "./ServiceTileIcon.jsx";
 
 function matchSearch(item, query) {
@@ -89,11 +89,7 @@ export default function ServicesOverview() {
 
       <div className="services-tile-grid" role="tabpanel" aria-label={activeTabLabel}>
         {items.map((item) => (
-          <Link
-            key={`${item.groupId}-${item.slug}`}
-            className="service-tile-card"
-            to={dashboardItemHref(item)}
-          >
+          <DashboardServiceLink key={`${item.groupId}-${item.slug}`} item={item} className="service-tile-card">
             <ServiceTileIcon slug={item.slug} groupId={item.groupId} />
             <span className="service-tile-label">{item.label}</span>
             {(() => {
@@ -101,7 +97,7 @@ export default function ServicesOverview() {
               const rs = fee?.amount > 0 ? formatRsFeeAmount(fee.amount) : null;
               return rs ? <span className="service-tile-fee">{rs}</span> : null;
             })()}
-          </Link>
+          </DashboardServiceLink>
         ))}
       </div>
 
