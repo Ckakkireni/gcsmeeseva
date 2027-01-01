@@ -117,16 +117,48 @@ export function sampleForField(field) {
 
 function fieldControl(page, field) {
   const labelText = field.label.replace(/\s*\*$/, "").trim();
-  const box = page.locator("label.field").filter({ hasText: labelText });
+  const escaped = labelText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const box = page.locator("label.field").filter({
+    has: page.locator("span").first().filter({ hasText: new RegExp(`^${escaped}`) }),
+  });
   return box.locator("input, select, textarea").first();
+}
+
+/** Tab UI replaces a select for some services (e.g. dl-request `mode`). */
+async function fillTabModeField(page, field) {
+  const tablist = page.getByRole("tablist");
+  if ((await tablist.count()) === 0) return false;
+  const value = String(sampleForField(field)).toLowerCase();
+  const tabs = page.getByRole("tab");
+  const count = await tabs.count();
+  for (let i = 0; i < count; i += 1) {
+    const tab = tabs.nth(i);
+    const label = ((await tab.textContent()) ?? "").trim().toLowerCase();
+    const token = value.split(/\s+/).filter(Boolean)[0] ?? value;
+    if (label.includes(token)) {
+      await tab.click();
+      return true;
+    }
+  }
+  await tabs.first().click();
+  return true;
 }
 
 /** Fill a labelled field (FormField wraps control in <label>). */
 export async function fillField(page, field) {
   if (field.readOnly) return;
-  const control = fieldControl(page, field);
+  if (field.name === "mode" && (await fillTabModeField(page, field))) return;
+  const labelText = field.label.replace(/\s*\*$/, "").trim();
+  const escaped = labelText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const box = page.locator("label.field").filter({
+    has: page.locator("span").first().filter({ hasText: new RegExp(`^${escaped}`) }),
+  });
+  if ((await box.count()) === 0 && !field.required) return;
+  const control = box.locator("input, select, textarea").first();
+  if ((await control.count()) === 0 && !field.required) return;
   await expect(control).toBeVisible({ timeout: 10_000 });
-  if (field.type === "select" || SELECT_FIRST.has(field.name)) {
+  const tag = await control.evaluate((el) => el.tagName.toLowerCase());
+  if (tag === "select" || field.type === "select" || SELECT_FIRST.has(field.name)) {
     const value = sampleForField(field);
     await control.selectOption({ label: value }).catch(async () => {
       await control.selectOption(value);
@@ -154,8 +186,10 @@ export async function uploadDocumentSlots(page, slots) {
 
 export async function acceptEkycConsentIfPresent(page) {
   const consent = page.locator(".ekyc-consent input[type=checkbox]");
-  if (await consent.count()) {
-    await consent.check();
+  const count = await consent.count();
+  for (let i = 0; i < count; i++) {
+    const box = consent.nth(i);
+    if (!(await box.isChecked())) await box.check();
   }
 }
 
@@ -175,7 +209,7 @@ export async function expectSuccessPanel(page) {
 
 /** Preview/production builds require a real hCaptcha solve unless dev bypass is active. */
 export async function skipIfHcaptchaRequired(page) {
-  const bypassHint = page.getByText(/security check was skipped for local testing/i);
+  const bypassHint = page.getByText(/hCaptcha skipped on localhost|security check was skipped for local testing/i);
   if (await bypassHint.isVisible().catch(() => false)) return;
 
   const wrap = page.locator(".hcaptcha-wrap");
@@ -201,10 +235,10 @@ export async function acceptSecureSubmissionControls(page) {
 }
 
 export async function expectSecureSuccessPanel(page) {
-  await expect(page.getByRole("heading", { name: /secure submission received/i })).toBeVisible({
+  await expect(page.getByText(/Application submitted successfully|secure submission received/i)).toBeVisible({
     timeout: 120_000,
   });
-  await expect(page.getByText(/Reference ID:/i)).toBeVisible();
+  await expect(page.locator("code.submission-receipt__ref")).toBeVisible();
 }
 
 export async function expectContactSuccessPanel(page) {

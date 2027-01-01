@@ -1,18 +1,18 @@
 import { useState } from "react";
-import DocumentUploadField from "./DocumentUploadField";
 import FormField from "./FormField";
+import ServiceDocumentsPanel from "./ServiceDocumentsPanel.jsx";
 import FormSuccessPanel from "./FormSuccessPanel";
 import {
   PAN_CORRECTION_DOCUMENT_KEYS,
   PAN_NEW_DOCUMENT_KEYS,
   validatePanApplicationDocuments,
 } from "../data/panApplicationDocuments";
-import { DOCUMENT_LABELS } from "../data/servicesCatalog";
 import { useFormEmailSubmit } from "../hooks/useFormEmailSubmit";
+import { isLocalhostCaptchaBypassEnabled } from "../config/captcha.js";
+import { requiredDocumentFieldErrors } from "../utils/serviceDocumentValidation.js";
+import { evaluateSecureSubmitReadiness, secureSubmitHint } from "../utils/secureSubmitReadiness.js";
 import ConfidentialSubmissionNotice from "./ConfidentialSubmissionNotice";
 import SecureSubmissionControls from "./SecureSubmissionControls";
-import { DOCUMENT_ACCEPT } from "../utils/attachments";
-import { uploadLimits } from "../config/uploadLimits.js";
 import { isAppwriteConfigured } from "../services/appwrite/config.js";
 
 export default function ServiceForm({ slug, formType, config }) {
@@ -29,10 +29,13 @@ export default function ServiceForm({ slug, formType, config }) {
     status,
     error,
     setError,
+    setDocErrors,
     submit,
+    validateRequired,
     secureOpen,
     secureReferenceId,
     progressPhase,
+    additionalDocuments,
   } = useFormEmailSubmit({
       formType,
       fieldDefs: config.fields,
@@ -44,9 +47,39 @@ export default function ServiceForm({ slug, formType, config }) {
   const panNewSet = [...PAN_NEW_DOCUMENT_KEYS].sort().join(",");
   const panCorrSet = [...PAN_CORRECTION_DOCUMENT_KEYS].sort().join(",");
   const docSet = [...docKeys].sort().join(",");
+  const needsExistingPan = /Correction|Duplicate/.test(
+    String(fields.applicationType ?? fields.appType ?? ""),
+  );
+  const visibleDocKeys =
+    docSet === panCorrSet && !needsExistingPan ? PAN_NEW_DOCUMENT_KEYS : docKeys;
+
+  const requiredFieldNames = config.fields.filter((f) => f.required).map((f) => f.name);
+  const appwriteOn = isAppwriteConfigured();
+  const localhostCaptchaBypass = isLocalhostCaptchaBypassEnabled();
+  const submitReady = evaluateSecureSubmitReadiness({
+    secureOpen,
+    validateRequired,
+    requiredFieldNames,
+    fields,
+    docs,
+    documentKeys: visibleDocKeys,
+    privacyAccepted,
+    captchaToken,
+    captchaBypass: localhostCaptchaBypass,
+    appwriteConfigured: appwriteOn,
+  });
+  const submitHint = submitReady.ready ? "" : secureSubmitHint(submitReady);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!submitReady.ready) {
+      setError(submitHint || "Complete all required fields and documents.");
+      if (submitReady.reason === "documents") {
+        const { docErrors: next } = requiredDocumentFieldErrors(docs, visibleDocKeys);
+        setDocErrors((prev) => ({ ...prev, ...next }));
+      }
+      return;
+    }
     if (docSet === panNewSet) {
       const docMessage = validatePanApplicationDocuments(docs);
       if (docMessage) {
@@ -64,7 +97,7 @@ export default function ServiceForm({ slug, formType, config }) {
         return;
       }
     }
-    await submit({ privacyAccepted, captchaToken });
+    await submit({ privacyAccepted, captchaToken, secureDocKeys: visibleDocKeys });
   };
 
   if (status === "success") {
@@ -72,12 +105,6 @@ export default function ServiceForm({ slug, formType, config }) {
       <FormSuccessPanel serviceName={formType} secureReferenceId={secureReferenceId} feeSlug={slug} />
     );
   }
-
-  const needsExistingPan = /Correction|Duplicate/.test(
-    String(fields.applicationType ?? fields.appType ?? ""),
-  );
-  const visibleDocKeys =
-    docSet === panCorrSet && !needsExistingPan ? PAN_NEW_DOCUMENT_KEYS : docKeys;
 
   return (
     <form className="card form-card" onSubmit={handleSubmit} noValidate>
@@ -88,24 +115,15 @@ export default function ServiceForm({ slug, formType, config }) {
           <FormField key={field.name} field={field} value={fields[field.name]} onChange={update} />
         ))}
 
-        {visibleDocKeys.length > 0 ? (
-          <div className="field-full document-upload-grid">
-            {visibleDocKeys.map((key) => (
-              <DocumentUploadField
-                key={key}
-                id={`doc-${key}`}
-                label={DOCUMENT_LABELS[key] ?? key}
-                files={docs[key]}
-                accept={DOCUMENT_ACCEPT}
-                maxFiles={uploadLimits.maxFilesPerGroup}
-                maxFileBytes={uploadLimits.maxFileBytes}
-                onAdd={addFiles(key)}
-                onRemove={(index) => removeFile(key, index)}
-                error={docErrors[key]}
-              />
-            ))}
-          </div>
-        ) : null}
+        <ServiceDocumentsPanel
+          docKeys={visibleDocKeys}
+          docs={docs}
+          docErrors={docErrors}
+          addFiles={addFiles}
+          removeFile={removeFile}
+          showAdditional={isAppwriteConfigured()}
+          additional={additionalDocuments}
+        />
       </div>
       {isAppwriteConfigured() ? (
         <SecureSubmissionControls
@@ -116,15 +134,20 @@ export default function ServiceForm({ slug, formType, config }) {
           progressPhase={progressPhase}
         />
       ) : null}
-      {error ? <p className="form-error">{error}</p> : null}
+      {submitHint ? (
+        <p className="form-error" role="alert">
+          {submitHint}
+        </p>
+      ) : null}
+      {error ? (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      ) : null}
       <button
         type="submit"
         className="btn btn-primary"
-        disabled={
-          status === "sending" ||
-          !secureOpen ||
-          (isAppwriteConfigured() && (!privacyAccepted || !captchaToken))
-        }
+        disabled={status === "sending" || !submitReady.ready}
       >
         {status === "sending" ? "Submitting…" : "Submit application"}
       </button>

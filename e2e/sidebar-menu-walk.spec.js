@@ -40,6 +40,7 @@ for (const group of MENU_GROUPS) {
       "submission_blocked",
       "form_filled_no_success",
       "captcha_required",
+      "external_opened",
     ];
     for (const row of results.filter((r) => r.type === "form")) {
       expect(allowedFormStatuses, `${row.slug} → ${row.status}`).toContain(row.status);

@@ -1,5 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { listEnabledMenuItems } from "./listMenuItems.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURES = path.join(__dirname, "..", "fixtures");
@@ -42,6 +43,11 @@ async function fillSimpleForm(page) {
   }
 }
 
+/** PAN-style services validate uploads before captcha. */
+export async function expectMissingDocumentError(page) {
+  return page.getByText(/^Upload:/i).isVisible({ timeout: 8_000 }).catch(() => false);
+}
+
 async function acceptConsents(page) {
   const boxes = page.locator(
     '.ekyc-consent input[type="checkbox"], .secure-submit-controls input[type="checkbox"]',
@@ -65,23 +71,35 @@ async function clickPrimaryAction(page) {
  * @param {import('@playwright/test').Page} page
  * @param {{ baseURL: string, groupId?: string }} opts
  */
-export async function walkSidebarServices(page, { baseURL, groupId }) {
-  await page.setViewportSize({ width: 1280, height: 900 });
+async function openViaSidebar(page, baseURL, item) {
   await page.goto(`${baseURL}/dashboard`, { waitUntil: "domcontentloaded" });
+  const nav = page.getByRole("navigation", { name: "Service menu" });
+  const groupBtn = nav.getByRole("button", { name: item.groupLabel });
+  if (await groupBtn.count()) {
+    if ((await groupBtn.getAttribute("aria-expanded")) === "false") await groupBtn.click();
+  }
+  const link = nav.getByRole("link", { name: item.label, exact: true });
+  await link.scrollIntoViewIfNeeded();
+  await link.waitFor({ state: "visible", timeout: 20_000 });
 
-  const menu = await page.evaluate(async () => {
-    const res = await fetch("/src/data/memberMenu.json");
-    return res.json();
-  });
+  if (item.type === "external" && item.href) {
+    const [popup] = await Promise.all([page.waitForEvent("popup"), link.click()]);
+    await popup.waitForLoadState("domcontentloaded", { timeout: 30_000 }).catch(() => {});
+    return { kind: "external", popup };
+  }
 
-  let items = menu.groups
-    .filter((g) => g.enabled !== false)
-    .flatMap((g) =>
-      g.items
-        .filter((i) => i.enabled !== false)
-        .map((i) => ({ ...i, groupLabel: g.label, groupId: g.id })),
-    );
+  await link.click();
+  await page.waitForURL(
+    new RegExp(`/dashboard/m/${item.slug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:[/?#]|$)`),
+    { timeout: 25_000, waitUntil: "domcontentloaded" },
+  );
+  return { kind: "internal" };
+}
 
+export async function walkSidebarServices(page, { baseURL, groupId, directNav = false }) {
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  let items = listEnabledMenuItems();
   if (groupId) items = items.filter((i) => i.groupId === groupId);
 
   const results = [];
@@ -89,19 +107,22 @@ export async function walkSidebarServices(page, { baseURL, groupId }) {
   for (const item of items) {
     const row = { group: item.groupLabel, label: item.label, slug: item.slug, type: item.type };
     try {
-      await page.goto(`${baseURL}/dashboard`, { waitUntil: "domcontentloaded" });
-      const nav = page.getByRole("navigation", { name: "Service menu" });
-      const groupBtn = nav.getByRole("button", { name: item.groupLabel });
-      if (await groupBtn.count()) {
-        if ((await groupBtn.getAttribute("aria-expanded")) === "false") await groupBtn.click();
+      if (item.type === "external" && item.href) {
+        const opened = await openViaSidebar(page, baseURL, item);
+        if (opened.kind === "external") {
+          row.status = "external_opened";
+          row.externalUrl = opened.popup.url();
+          await opened.popup.close().catch(() => {});
+          results.push(row);
+          continue;
+        }
       }
-      const link = nav.getByRole("link", { name: item.label, exact: true });
-      await link.waitFor({ state: "visible", timeout: 10_000 });
-      await link.click();
-      await page.waitForURL(
-        new RegExp(`/dashboard/m/${item.slug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:[/?#]|$)`),
-        { timeout: 20_000, waitUntil: "domcontentloaded" },
-      );
+
+      if (directNav && item.type !== "external") {
+        await page.goto(`${baseURL}/dashboard/m/${item.slug}`, { waitUntil: "domcontentloaded" });
+      } else {
+        await openViaSidebar(page, baseURL, item);
+      }
 
       if (item.type === "info") {
         row.status = "info_page_ok";
@@ -144,7 +165,7 @@ export async function walkSidebarServices(page, { baseURL, groupId }) {
       await clickPrimaryAction(page);
 
       const secureOk = await page
-        .getByRole("heading", { name: /secure submission received/i })
+        .getByRole("heading", { name: /application submitted successfully|secure submission received/i })
         .isVisible({ timeout: 60_000 })
         .catch(() => false);
       const plainOk = await page

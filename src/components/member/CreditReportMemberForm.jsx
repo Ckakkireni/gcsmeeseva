@@ -6,6 +6,7 @@ import { isAppwriteConfigured } from "../../services/appwrite/config.js";
 import { useFormEmailSubmit } from "../../hooks/useFormEmailSubmit";
 import ConfidentialSubmissionNotice from "../ConfidentialSubmissionNotice";
 import SecureSubmissionControls from "../SecureSubmissionControls";
+import ServiceDocumentsPanel from "../ServiceDocumentsPanel.jsx";
 import ServiceScreenLayout, { ServiceScreenHero } from "./ServiceScreenLayout";
 
 const LOOKUP_MODES = [
@@ -16,8 +17,17 @@ const LOOKUP_MODES = [
 export default function CreditReportMemberForm({ slug = "credit-report", menu, config, screen }) {
   const formType = config.emailSubject;
   const fieldDefs = config.fields;
-  const { fields, update, status, error, submit, secureOpen, secureReferenceId, progressPhase } =
-    useFormEmailSubmit({
+  const {
+    fields,
+    update,
+    status,
+    error,
+    submit,
+    secureOpen,
+    secureReferenceId,
+    progressPhase,
+    additionalDocuments,
+  } = useFormEmailSubmit({
       formType,
       fieldDefs,
       slug,
@@ -124,6 +134,8 @@ export default function CreditReportMemberForm({ slug = "credit-report", menu, c
             })}
           </div>
 
+          <ServiceDocumentsPanel showAdditional={isAppwriteConfigured()} additional={additionalDocuments} />
+
           {isAppwriteConfigured() ? (
             <SecureSubmissionControls
               privacyAccepted={privacyAccepted}
@@ -146,7 +158,7 @@ export default function CreditReportMemberForm({ slug = "credit-report", menu, c
               disabled={
                 status === "sending" ||
                 !secureOpen ||
-                (isAppwriteConfigured() && (!privacyAccepted || !captchaToken))
+                isAppwriteConfigured() && !privacyAccepted
               }
             >
               {status === "sending" ? "Sending…" : screen.submitLabel}

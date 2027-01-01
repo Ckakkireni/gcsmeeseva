@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import DocumentUploadField from "../DocumentUploadField";
 import FormField from "../FormField";
+import ServiceDocumentsPanel from "../ServiceDocumentsPanel.jsx";
 import FormSuccessPanel from "../FormSuccessPanel";
 import {
   PAN_CORRECTION_DOCUMENT_KEYS,
@@ -10,10 +10,10 @@ import {
 import { useServiceFee } from "../../context/ServiceSettingsContext.jsx";
 import { feeAsideText, formatInr } from "../../data/payment";
 import { getServiceScreen } from "../../data/serviceScreens";
-import { DOCUMENT_LABELS } from "../../data/servicesCatalog";
-import { DOCUMENT_ACCEPT } from "../../utils/attachments";
-import { uploadLimits } from "../../config/uploadLimits.js";
+import { isLocalhostCaptchaBypassEnabled } from "../../config/captcha.js";
 import { isAppwriteConfigured } from "../../services/appwrite/config.js";
+import { requiredDocumentFieldErrors } from "../../utils/serviceDocumentValidation.js";
+import { evaluateSecureSubmitReadiness, secureSubmitHint } from "../../utils/secureSubmitReadiness.js";
 import { useFormEmailSubmit } from "../../hooks/useFormEmailSubmit";
 import ConfidentialSubmissionNotice from "../ConfidentialSubmissionNotice";
 import SecureSubmissionControls from "../SecureSubmissionControls";
@@ -22,29 +22,6 @@ import CreditReportMemberForm from "./CreditReportMemberForm";
 
 const EKYC_CONSENT =
   "I hereby state that I have no objection in authenticating myself with Aadhaar-based authentication for PAN allotment. I understand that my details will be used only to process this application.";
-
-function DocumentGrid({ docKeys, docs, docErrors, onAdd, onRemove, highlight }) {
-  if (!docKeys.length) return null;
-  return (
-    <div className={`document-upload-grid field-full${highlight ? " document-upload-grid--highlight" : ""}`}>
-      {docKeys.map((key) => (
-        <DocumentUploadField
-          key={key}
-          id={`doc-${key}`}
-          label={DOCUMENT_LABELS[key] ?? key}
-          hint={highlight && key === "photo" ? "Click to upload photo (optional where noted)" : undefined}
-          files={docs[key]}
-          accept={DOCUMENT_ACCEPT}
-          maxFiles={key === "photo" || key === "signature" ? 1 : 3}
-          maxFileBytes={uploadLimits.maxFileBytes}
-          onAdd={onAdd(key)}
-          onRemove={(index) => onRemove(key, index)}
-          error={docErrors[key]}
-        />
-      ))}
-    </div>
-  );
-}
 
 function RationMemberForm({ slug, menu, config, formType, screen }) {
   const docKeys = config.documents ?? [];
@@ -131,18 +108,51 @@ function RationMemberForm({ slug, menu, config, formType, screen }) {
 function EpanMemberForm({ slug, menu, config, formType, screen }) {
   const docKeys = config.documents ?? ["photo"];
   const fieldDefs = config.fields;
-  const { fields, update, docs, docErrors, addFiles, removeFile, status, error, notice, submit, secureOpen } =
-    useFormEmailSubmit({
+  const {
+    fields,
+    update,
+    docs,
+    docErrors,
+    addFiles,
+    removeFile,
+    status,
+    error,
+    notice,
+    submit,
+    secureOpen,
+    setError,
+    setDocErrors,
+    validateRequired,
+    additionalDocuments,
+  } = useFormEmailSubmit({
       formType,
       fieldDefs,
       docKeys,
       slug,
     });
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const localhostCaptchaBypass = isLocalhostCaptchaBypassEnabled();
+  const appwriteOn = isAppwriteConfigured();
+  const printRequiredNames = ["agentMobile", "pan", "name", "fatherName", "dob", "gender"];
   const hero = (
     <ServiceScreenHero title={menu.label} subtitle={screen.subtitle} badge={screen.badge} group={menu.group} />
   );
   const fieldByName = useMemo(() => Object.fromEntries(fieldDefs.map((f) => [f.name, f])), [fieldDefs]);
   const detailNames = ["name", "fatherName", "dob", "gender"];
+  const printReady = evaluateSecureSubmitReadiness({
+    secureOpen,
+    validateRequired,
+    requiredFieldNames: printRequiredNames,
+    fields,
+    docs,
+    documentKeys: docKeys,
+    privacyAccepted,
+    captchaToken,
+    captchaBypass: localhostCaptchaBypass,
+    appwriteConfigured: appwriteOn,
+  });
+  const printHint = printReady.ready ? "" : secureSubmitHint(printReady);
 
   if (status === "success") {
     return (
@@ -162,7 +172,18 @@ function EpanMemberForm({ slug, menu, config, formType, screen }) {
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              await submit({ requiredNames: ["agentMobile", "pan", ...detailNames], subjectSuffix: "Print card" });
+              if (!printReady.ready) {
+                setError(printHint || "Complete all required fields and documents.");
+                const { docErrors: next } = requiredDocumentFieldErrors(docs, docKeys);
+                setDocErrors((prev) => ({ ...prev, ...next }));
+                return;
+              }
+              await submit({
+                requiredNames: printRequiredNames,
+                subjectSuffix: "Print card",
+                captchaToken: appwriteOn ? captchaToken : "",
+                privacyAccepted,
+              });
             }}
             noValidate
           >
@@ -193,17 +214,40 @@ function EpanMemberForm({ slug, menu, config, formType, screen }) {
                 <strong>{screen.printCharge}</strong>
               </div>
             </div>
-            <DocumentGrid
+            <ServiceDocumentsPanel
               docKeys={docKeys}
               docs={docs}
               docErrors={docErrors}
-              onAdd={addFiles}
-              onRemove={removeFile}
+              addFiles={addFiles}
+              removeFile={removeFile}
               highlight
+              showAdditional={isAppwriteConfigured()}
+              additional={additionalDocuments}
             />
+            {isAppwriteConfigured() ? (
+              <SecureSubmissionControls
+                privacyAccepted={privacyAccepted}
+                onPrivacyChange={setPrivacyAccepted}
+                captchaToken={captchaToken}
+                onCaptchaToken={setCaptchaToken}
+              />
+            ) : null}
             {notice ? <p className="form-success">{notice}</p> : null}
-            {error ? <p className="form-error">{error}</p> : null}
-            <button type="submit" className="btn btn-success btn-block" disabled={status === "sending" || !secureOpen}>
+            {printHint ? (
+              <p className="form-error" role="alert">
+                {printHint}
+              </p>
+            ) : null}
+            {error ? (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            ) : null}
+            <button
+              type="submit"
+              className="btn btn-success btn-block"
+              disabled={status === "sending" || !printReady.ready}
+            >
               {status === "sending" ? "Sending…" : "Submit application"}
             </button>
           </form>
@@ -237,10 +281,13 @@ function PortalMemberForm({ slug, menu, config, formType, screen }) {
     status,
     error,
     setError,
+    setDocErrors,
     submit,
+    validateRequired,
     secureOpen,
     secureReferenceId,
     progressPhase,
+    additionalDocuments,
   } = useFormEmailSubmit({
     formType,
     fieldDefs,
@@ -251,6 +298,22 @@ function PortalMemberForm({ slug, menu, config, formType, screen }) {
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
   const [dlTab, setDlTab] = useState(screen.tabs?.[0]?.value ?? "");
+  const localhostCaptchaBypass = isLocalhostCaptchaBypassEnabled();
+  const appwriteOn = isAppwriteConfigured();
+
+  const uploadDocKeys = useMemo(() => {
+    if (slug === "nsdl-ekyc-pan" || screen.variant === "ekyc-pan") {
+      return /Correction/.test(String(fields.appType ?? ""))
+        ? PAN_CORRECTION_DOCUMENT_KEYS
+        : PAN_NEW_DOCUMENT_KEYS;
+    }
+    return docKeys;
+  }, [slug, screen.variant, fields.appType, docKeys]);
+
+  const defaultRequiredNames = useMemo(
+    () => fieldDefs.filter((f) => f.required).map((f) => f.name),
+    [fieldDefs],
+  );
 
   const fieldByName = useMemo(() => Object.fromEntries(fieldDefs.map((f) => [f.name, f])), [fieldDefs]);
   const hero = (
@@ -289,48 +352,99 @@ function PortalMemberForm({ slug, menu, config, formType, screen }) {
     />
   ) : null;
 
-  const secureSubmitBlocked =
-    isAppwriteConfigured() && (!privacyAccepted || !captchaToken);
+  const consentOk = !screen.consent || consent;
+
+  const submitReadiness = (requiredNames = defaultRequiredNames) =>
+    evaluateSecureSubmitReadiness({
+      secureOpen,
+      validateRequired,
+      requiredFieldNames: requiredNames,
+      fields,
+      docs,
+      documentKeys: uploadDocKeys,
+      privacyAccepted: appwriteOn ? privacyAccepted && consentOk : privacyAccepted,
+      captchaToken,
+      captchaBypass: localhostCaptchaBypass,
+      appwriteConfigured: appwriteOn,
+      consentOk,
+    });
+
+  const applyDocumentValidation = (keys = uploadDocKeys) => {
+    const { message, docErrors: next } = requiredDocumentFieldErrors(docs, keys);
+    if (!message) return "";
+    setError(message);
+    setDocErrors((prev) => ({ ...prev, ...next }));
+    return message;
+  };
 
   const handleSubmit = async (e, opts = {}) => {
     e.preventDefault();
-    if (screen.consent && !consent) {
-      setError("Please accept the Aadhaar authentication consent.");
+    const requiredNames = opts.requiredNames ?? defaultRequiredNames;
+    const readiness = submitReadiness(requiredNames);
+    if (!readiness.ready) {
+      setError(readiness.message || secureSubmitHint(readiness));
+      if (readiness.reason === "documents") applyDocumentValidation(uploadDocKeys);
+      if (readiness.reason === "consent") {
+        setError("Please accept the Aadhaar authentication consent.");
+      }
       return;
     }
     if (slug === "uti-pan-apply") {
       const docMessage = validatePanApplicationDocuments(docs);
       if (docMessage) {
         setError(docMessage);
+        applyDocumentValidation(uploadDocKeys);
         return;
       }
     }
-    if (slug === "nsdl-ekyc-pan" || screen.variant === "ekyc-pan") {
-      const isCorrection = String(fields.appType ?? "").includes("Correction");
-      const docMessage = validatePanApplicationDocuments(docs, { correction: isCorrection });
-      if (docMessage) {
-        setError(docMessage);
-        return;
-      }
-    }
-    const uploadDocKeys =
-      slug === "nsdl-ekyc-pan"
-        ? /Correction/.test(String(fields.appType ?? ""))
-          ? PAN_CORRECTION_DOCUMENT_KEYS
-          : PAN_NEW_DOCUMENT_KEYS
-        : docKeys;
     await submit({
       ...opts,
+      requiredNames,
       secureDocKeys: uploadDocKeys,
-      captchaToken: isAppwriteConfigured() ? captchaToken : "",
-      privacyAccepted: isAppwriteConfigured()
-        ? privacyAccepted && (!screen.consent || consent)
-        : privacyAccepted,
+      captchaToken: appwriteOn ? captchaToken : "",
+      privacyAccepted: appwriteOn ? privacyAccepted && consentOk : privacyAccepted,
     });
   };
 
+  const submitDisabled = (requiredNames = defaultRequiredNames) =>
+    status === "sending" || !submitReadiness(requiredNames).ready;
+
+  const submitHint = (requiredNames = defaultRequiredNames) => {
+    const r = submitReadiness(requiredNames);
+    return r.ready ? "" : secureSubmitHint(r);
+  };
+
   const lookupFocus = screen.focusFields ?? [];
+  const lookupRequiredNames = [...lookupFocus, "agentMobile"];
   const lookupSupportNames = fieldDefs.map((f) => f.name).filter((n) => !lookupFocus.includes(n));
+
+  const renderSubmitMessage = (requiredNames = defaultRequiredNames) => {
+    const hint = submitHint(requiredNames);
+    if (hint) {
+      return (
+        <p className="form-error" role="alert">
+          {hint}
+        </p>
+      );
+    }
+    if (error) {
+      return (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      );
+    }
+    return null;
+  };
+
+  const docPanelCommon = {
+    docs,
+    docErrors,
+    addFiles,
+    removeFile,
+    showAdditional: isAppwriteConfigured(),
+    additional: additionalDocuments,
+  };
 
   let mainForm;
 
@@ -351,17 +465,22 @@ function PortalMemberForm({ slug, menu, config, formType, screen }) {
             <div className="form-grid">{renderFields(lookupSupportNames)}</div>
           </section>
         ) : null}
+        <ServiceDocumentsPanel docKeys={docKeys} {...docPanelCommon} />
         <div className="lookup-meta">
           <div className="lookup-charge">
             <span className="muted">Service fee</span>
             <strong>{feeChargeText}</strong>
           </div>
           {secureControls}
-          <button type="submit" className="btn btn-gold" disabled={status === "sending" || !secureOpen || secureSubmitBlocked}>
+          {renderSubmitMessage(lookupRequiredNames)}
+          <button
+            type="submit"
+            className="btn btn-gold"
+            disabled={submitDisabled(lookupRequiredNames)}
+          >
             {status === "sending" ? "Sending…" : screen.submitLabel}
           </button>
         </div>
-        {error ? <p className="form-error">{error}</p> : null}
       </form>
     );
   } else if (screen.variant === "generate") {
@@ -370,25 +489,18 @@ function PortalMemberForm({ slug, menu, config, formType, screen }) {
         <ConfidentialSubmissionNotice slug={slug} docKeys={docKeys} fieldDefs={fieldDefs} />
         <h3 className="service-card-head">Request details</h3>
         <div className="form-grid">{renderFields(fieldDefs.map((f) => f.name))}</div>
-        <DocumentGrid
-          docKeys={docKeys}
-          docs={docs}
-          docErrors={docErrors}
-          onAdd={addFiles}
-          onRemove={removeFile}
-          highlight={screen.uploadHighlight}
-        />
+        <ServiceDocumentsPanel docKeys={docKeys} {...docPanelCommon} highlight={screen.uploadHighlight} />
         <div className="service-form-actions service-form-actions--split">
           <div className="lookup-charge">
             <span className="muted">Service fee</span>
             <strong>{feeChargeText}</strong>
           </div>
           {secureControls}
-          <button type="submit" className="btn btn-gold" disabled={status === "sending" || !secureOpen || secureSubmitBlocked}>
+          {renderSubmitMessage()}
+          <button type="submit" className="btn btn-gold" disabled={submitDisabled()}>
             {status === "sending" ? "Sending…" : screen.submitLabel}
           </button>
         </div>
-        {error ? <p className="form-error">{error}</p> : null}
       </form>
     );
   } else if (screen.variant === "tabs" && screen.tabs) {
@@ -420,17 +532,18 @@ function PortalMemberForm({ slug, menu, config, formType, screen }) {
         </div>
         <h3 className="service-card-head">{active.label} request</h3>
         <div className="form-grid">{renderFields(tabFieldNames)}</div>
+        <ServiceDocumentsPanel docKeys={docKeys} {...docPanelCommon} />
         <div className="service-form-actions service-form-actions--split">
           <div className="lookup-charge">
             <span className="muted">Service fee</span>
             <strong>{feeChargeText ?? active.charge}</strong>
           </div>
           {secureControls}
-          <button type="submit" className="btn btn-gold" disabled={status === "sending" || !secureOpen || secureSubmitBlocked}>
+          {renderSubmitMessage()}
+          <button type="submit" className="btn btn-gold" disabled={submitDisabled()}>
             {status === "sending" ? "Sending…" : screen.submitLabel}
           </button>
         </div>
-        {error ? <p className="form-error">{error}</p> : null}
       </form>
     );
   } else if (screen.variant === "sections" && screen.sections) {
@@ -442,11 +555,13 @@ function PortalMemberForm({ slug, menu, config, formType, screen }) {
             <h3>{section.title}</h3>
             <div className="form-grid">{renderFields(section.fields)}</div>
             {section.documents ? (
-              <DocumentGrid docKeys={docKeys} docs={docs} docErrors={docErrors} onAdd={addFiles} onRemove={removeFile} />
+              <ServiceDocumentsPanel docKeys={docKeys} {...docPanelCommon} showAdditional={false} />
             ) : null}
           </section>
         ))}
-        {error ? <p className="form-error">{error}</p> : null}
+        {screen.sections?.some((s) => s.documents) ? (
+          <ServiceDocumentsPanel docKeys={[]} {...docPanelCommon} />
+        ) : null}
         <div className="service-form-actions gst-actions">
           <button
             type="button"
@@ -457,7 +572,8 @@ function PortalMemberForm({ slug, menu, config, formType, screen }) {
             {status === "sending" ? "Sending…" : screen.draftLabel}
           </button>
           {secureControls}
-          <button type="submit" className="btn btn-primary" disabled={status === "sending" || !secureOpen || secureSubmitBlocked}>
+          {renderSubmitMessage()}
+          <button type="submit" className="btn btn-primary" disabled={submitDisabled()}>
             {status === "sending" ? "Sending…" : screen.submitLabel}
           </button>
         </div>
@@ -466,43 +582,28 @@ function PortalMemberForm({ slug, menu, config, formType, screen }) {
   } else if (screen.variant === "ekyc-pan") {
     const top = screen.topFields ?? [];
     const rest = fieldDefs.map((f) => f.name).filter((n) => !top.includes(n));
-    const isCorrectionApp = String(fields.appType ?? "").includes("Correction");
-    const uploadDocKeys = isCorrectionApp ? PAN_CORRECTION_DOCUMENT_KEYS : PAN_NEW_DOCUMENT_KEYS;
     mainForm = (
       <form className="card service-form-card" onSubmit={handleSubmit} noValidate>
         <ConfidentialSubmissionNotice slug={slug} docKeys={docKeys} fieldDefs={fieldDefs} />
         <div className="form-grid form-grid--triple">{renderFields(top)}</div>
         <div className="form-grid">{renderFields(rest)}</div>
-        <DocumentGrid
-          docKeys={uploadDocKeys}
-          docs={docs}
-          docErrors={docErrors}
-          onAdd={addFiles}
-          onRemove={removeFile}
-        />
+        <ServiceDocumentsPanel docKeys={uploadDocKeys} {...docPanelCommon} />
         <label className="ekyc-consent">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
           <span>{EKYC_CONSENT}</span>
         </label>
         {secureControls}
-        {error ? <p className="form-error">{error}</p> : null}
         <div className="service-form-actions service-form-actions--split">
           <div className="lookup-charge">
             <span className="muted">Service fee</span>
             <strong>{feeChargeText ?? screen.feeLabel ?? "Rs. 299.00"}</strong>
           </div>
-          <button
-            type="submit"
-            className="btn btn-gold"
-            disabled={
-              status === "sending" ||
-              !secureOpen ||
-              !consent ||
-              secureSubmitBlocked
-            }
-          >
-            {status === "sending" ? "Sending…" : screen.submitLabel}
-          </button>
+          <div>
+            {renderSubmitMessage()}
+            <button type="submit" className="btn btn-gold" disabled={submitDisabled()}>
+              {status === "sending" ? "Sending…" : screen.submitLabel}
+            </button>
+          </div>
         </div>
       </form>
     );
@@ -512,11 +613,11 @@ function PortalMemberForm({ slug, menu, config, formType, screen }) {
         <ConfidentialSubmissionNotice slug={slug} docKeys={docKeys} fieldDefs={fieldDefs} />
         {config.intro ? <p className="muted">{config.intro}</p> : null}
         <div className="form-grid">{renderFields(fieldDefs.map((f) => f.name))}</div>
-        <DocumentGrid docKeys={docKeys} docs={docs} docErrors={docErrors} onAdd={addFiles} onRemove={removeFile} />
-        {error ? <p className="form-error">{error}</p> : null}
+        <ServiceDocumentsPanel docKeys={docKeys} {...docPanelCommon} />
         <div className="service-form-actions">
           {secureControls}
-          <button type="submit" className="btn btn-primary" disabled={status === "sending" || !secureOpen || secureSubmitBlocked}>
+          {renderSubmitMessage()}
+          <button type="submit" className="btn btn-primary" disabled={submitDisabled()}>
             {status === "sending" ? "Sending…" : screen.submitLabel}
           </button>
         </div>

@@ -10,7 +10,7 @@ export default function AdminLayout() {
   };
 
   return (
-    <div className="admin-shell">
+    <div className="admin-shell admin-shell--desktop">
       <header className="admin-header card">
         <div>
           <strong>GCS Secure Submissions</strong>

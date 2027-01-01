@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Query } from "appwrite";
+import AdminAutoRefreshControl from "../../components/admin/AdminAutoRefreshControl.jsx";
+import { useAdminAutoRefresh } from "../../hooks/useAdminAutoRefresh.js";
 import { getDatabases } from "../../services/appwrite/client.js";
 import { getAppwriteConfig } from "../../services/appwrite/config.js";
 import { uploadLimits } from "../../config/uploadLimits.js";
@@ -17,54 +19,75 @@ const STAT_CARDS = [
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState(null);
   const [error, setError] = useState("");
+  const [refreshIntervalMs, setRefreshIntervalMs] = useState(0);
+  const [lastRefreshed, setLastRefreshed] = useState(null);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const { databaseId, submissionsCollectionId } = getAppwriteConfig();
-        const databases = getDatabases();
-        const all = await databases.listDocuments(databaseId, submissionsCollectionId, [
-          Query.limit(500),
-        ]);
-        const docs = all.documents;
-        const now = Date.now();
-        const day = 86400000;
-        let storageUsed = 0;
-        const summary = {
-          total: docs.length,
-          available: 0,
-          downloaded: 0,
-          verified: 0,
-          expiringSoon: 0,
-        };
-        for (const d of docs) {
-          storageUsed += Number(d.encryptedFileSize) || 0;
-          if (d.status === "AVAILABLE") summary.available += 1;
-          if (d.status === "DOWNLOADED") summary.downloaded += 1;
-          if (d.status === "VERIFIED") summary.verified += 1;
-          const expires = Date.parse(d.expiresAt);
-          if (expires - now < 2 * day && expires > now) summary.expiringSoon += 1;
-        }
-        setStats({
-          ...summary,
-          storageUsedMb: (storageUsed / (1024 * 1024)).toFixed(1),
-          retentionDays: uploadLimits.retentionDays,
-        });
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Failed to load dashboard");
+  const load = useCallback(async () => {
+    setError("");
+    try {
+      const { databaseId, submissionsCollectionId } = getAppwriteConfig();
+      const databases = getDatabases();
+      const all = await databases.listDocuments(databaseId, submissionsCollectionId, [Query.limit(500)]);
+      const docs = all.documents;
+      const now = Date.now();
+      const day = 86400000;
+      let storageUsed = 0;
+      const summary = {
+        total: docs.length,
+        available: 0,
+        downloaded: 0,
+        verified: 0,
+        expiringSoon: 0,
+      };
+      for (const d of docs) {
+        storageUsed += Number(d.encryptedFileSize) || 0;
+        if (d.status === "AVAILABLE") summary.available += 1;
+        if (d.status === "DOWNLOADED") summary.downloaded += 1;
+        if (d.status === "VERIFIED") summary.verified += 1;
+        const expires = Date.parse(d.expiresAt);
+        if (expires - now < 2 * day && expires > now) summary.expiringSoon += 1;
       }
-    })();
+      setStats({
+        ...summary,
+        storageUsedMb: (storageUsed / (1024 * 1024)).toFixed(1),
+        retentionDays: uploadLimits.retentionDays,
+      });
+      setLastRefreshed(new Date());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to load dashboard");
+    }
   }, []);
 
-  if (error) return <p className="form-error">{error}</p>;
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  useAdminAutoRefresh(load, refreshIntervalMs);
+
+  if (error && !stats) return <p className="form-error">{error}</p>;
   if (!stats) return <p className="muted">Loading dashboard…</p>;
 
   return (
     <div className="admin-dashboard">
-      <h1 className="admin-page-title">Dashboard</h1>
-      <p className="muted admin-page-lead">
-        {stats.total} total submission{stats.total === 1 ? "" : "s"} · decrypt only in the offline manager
-      </p>
+      <div className="admin-page-toolbar">
+        <div className="admin-page-toolbar__title">
+          <h1 className="admin-page-title">Dashboard</h1>
+          <p className="muted admin-page-lead">
+            {stats.total} total submission{stats.total === 1 ? "" : "s"} · decrypt only in the offline manager
+          </p>
+        </div>
+        <div className="admin-page-toolbar__actions">
+          <AdminAutoRefreshControl
+            intervalMs={refreshIntervalMs}
+            onIntervalChange={setRefreshIntervalMs}
+            lastRefreshed={lastRefreshed}
+          />
+          <button type="button" className="btn btn-sm btn-primary" onClick={load}>
+            Refresh
+          </button>
+        </div>
+      </div>
+      {error ? <p className="form-error">{error}</p> : null}
       <div className="admin-stat-grid">
         {STAT_CARDS.map((card) => (
           <section key={card.key} className={`card admin-stat-card ${card.accent}`}>

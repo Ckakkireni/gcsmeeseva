@@ -4,6 +4,7 @@ export default function DocumentUploadField({
   id,
   label,
   hint,
+  required = false,
   files,
   accept,
   maxFiles,
@@ -14,7 +15,10 @@ export default function DocumentUploadField({
 }) {
   return (
     <div className="document-upload-field">
-      <span className="doc-label">{label}</span>
+      <span className="doc-label">
+        {label}
+        {required ? <span className="required-mark"> *</span> : null}
+      </span>
       {hint ? <p className="muted small">{hint}</p> : null}
       <input id={id} type="file" multiple accept={accept} onChange={onAdd} />
       <p className="muted small">

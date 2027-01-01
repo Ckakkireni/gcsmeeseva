@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import AdminAutoRefreshControl from "../../components/admin/AdminAutoRefreshControl.jsx";
 import SubmissionStatusBadge from "../../components/admin/SubmissionStatusBadge.jsx";
+import { useAdminAutoRefresh } from "../../hooks/useAdminAutoRefresh.js";
 import {
   canDownloadSubmission,
   deleteSubmission,
@@ -20,6 +22,8 @@ export default function AdminSubmissionsPage() {
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState("");
   const [selected, setSelected] = useState(() => new Set());
+  const [refreshIntervalMs, setRefreshIntervalMs] = useState(0);
+  const [lastRefreshed, setLastRefreshed] = useState(null);
 
   const refresh = useCallback(async () => {
     setError("");
@@ -31,6 +35,7 @@ export default function AdminSubmissionsPage() {
       });
       setRows(page.documents);
       setSelected(new Set());
+      setLastRefreshed(new Date());
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load submissions");
     }
@@ -39,6 +44,8 @@ export default function AdminSubmissionsPage() {
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  useAdminAutoRefresh(refresh, refreshIntervalMs);
 
   const allSelected = rows.length > 0 && rows.every((r) => selected.has(r.submissionId));
   const someSelected = rows.some((r) => selected.has(r.submissionId));
@@ -147,8 +154,19 @@ export default function AdminSubmissionsPage() {
 
   return (
     <div className="admin-submissions">
-      <h1 className="admin-page-title">Submissions</h1>
-      <p className="muted admin-page-lead">Encrypted requests ready for offline decryption and review.</p>
+      <div className="admin-page-toolbar">
+        <div className="admin-page-toolbar__title">
+          <h1 className="admin-page-title">Submissions</h1>
+          <p className="muted admin-page-lead">Encrypted requests ready for offline decryption and review.</p>
+        </div>
+        <div className="admin-page-toolbar__actions">
+          <AdminAutoRefreshControl
+            intervalMs={refreshIntervalMs}
+            onIntervalChange={setRefreshIntervalMs}
+            lastRefreshed={lastRefreshed}
+          />
+        </div>
+      </div>
       <div className="admin-toolbar card admin-toolbar-card admin-toolbar-card--wrap">
         <input
           type="search"
